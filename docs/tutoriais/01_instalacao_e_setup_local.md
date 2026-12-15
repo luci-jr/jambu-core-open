@@ -1,12 +1,12 @@
 # 🚀 Tutorial 01: Instalação e Setup Local do Zero
 
-Bem-vindo ao **Nexus Ecosystem (Open Source Edition)**! Este guia vai te ensinar a configurar todo o ecossistema na sua máquina local do zero em menos de **3 minutos**.
+Bem-vindo ao **Jambu Core Ecosystem (Open Source Edition)**! Este guia vai te ensinar a configurar todo o ecossistema na sua máquina local do zero em menos de **3 minutos**.
 
 ---
 
 ## 📋 1. Pré-Requisitos
 
-O Nexus foi projetado sob o princípio da **homogeneidade e leveza em Go**. Você não precisa instalar Node.js, npm, Python ou dependências C++ pesadas.
+O Jambu Core foi projetado sob o princípio da **homogeneidade e leveza em Go**. Você não precisa instalar Node.js, npm, Python ou dependências C++ pesadas.
 
 * **Sistema Operacional:** Linux (Ubuntu 22.04+, Debian, Fedora, Arch), macOS ou Windows via WSL2.
 * **Go (Golang):** Versão `1.22` ou superior ([download oficial](https://go.dev/dl/)).
@@ -29,8 +29,8 @@ make --version
 Abra o terminal na pasta onde você guarda seus projetos e clone o repositório:
 
 ```bash
-git clone https://github.com/luci-jr/nexus-open.git
-cd nexus-open
+git clone https://github.com/luci-jr/jambu-core-open.git
+cd jambu-core-open
 ```
 
 ---
@@ -38,8 +38,8 @@ cd nexus-open
 ## ⚡ 3. Compilando o Projeto em 1 Comando
 
 O framework possui um `Makefile` na raiz que orquestra a compilação otimizada dos dois motores centrais:
-* **`nexus-console`:** O Dashboard Web executivo com UI embutida.
-* **`nexus-mcp`:** O servidor Model Context Protocol para conectar aos seus agentes.
+* **`jambu-console`:** O Dashboard Web executivo com UI embutida.
+* **`jambu-mcp`:** O servidor Model Context Protocol para conectar aos seus agentes.
 
 Execute:
 ```bash
@@ -48,8 +48,8 @@ make build
 
 Saída esperada no terminal:
 ```text
-==> Compilando Nexus Web Console...
-==> Compilando Nexus MCP Server...
+==> Compilando Jambu Core Web Console...
+==> Compilando Jambu Core MCP Server...
 ```
 
 Após o término, verifique a pasta `bin/`:
@@ -60,7 +60,7 @@ Você verá dois binários compactos e auto-contidos (~8 MB cada), prontos para 
 
 ---
 
-## 🖥️ 4. Iniciando o Nexus Web Console
+## 🖥️ 4. Iniciando o Jambu Core Web Console
 
 Com os binários compilados, inicie o dashboard web:
 
@@ -69,14 +69,14 @@ make run-console
 ```
 Ou diretamente pelo binário:
 ```bash
-./bin/nexus-console
+./bin/jambu-console
 ```
 
 Você verá a inicialização imediata:
 ```text
-🌌 [NEXUS CONSOLE] Inicializando servidor web em Go...
-📂 [NEXUS DIR] Diretório de governança: /seu/caminho/nexus-open
-🚀 [NEXUS CONSOLE] Ouvindo em http://0.0.0.0:8090
+🌌 [JAMBU CORE CONSOLE] Inicializando servidor web em Go...
+📂 [JAMBU CORE DIR] Diretório de governança: /seu/caminho/jambu-core-open
+🚀 [JAMBU CORE CONSOLE] Ouvindo em http://0.0.0.0:8090
 ```
 
 Abra seu navegador e acesse:
@@ -131,13 +131,13 @@ Se todos os testes passarem com status `ok`, sua máquina está perfeitamente ca
 ### 1. Erro: `bind: address already in use (:8090)`
 A porta 8090 já está sendo usada por outro processo. Você pode alterar a porta definindo a variável `PORT`:
 ```bash
-PORT=9090 ./bin/nexus-console
+PORT=9090 ./bin/jambu-console
 ```
 
 ### 2. Erro de permissão ao rodar o binário
 Garanta permissão de execução:
 ```bash
-chmod +x bin/nexus-console bin/nexus-mcp
+chmod +x bin/jambu-console bin/jambu-mcp
 ```
 
 ---

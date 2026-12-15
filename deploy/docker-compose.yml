@@ -31,11 +31,11 @@ services:
   # ==============================================================================
   # 🖥️ Nexus Web Console — Dashboard Executivo & Governança (Go Nativo)
   # ==============================================================================
-  nexus-console:
+  jambu-console:
     build:
-      context: ../nexus-console
+      context: ../jambu-console
       dockerfile: Dockerfile
-    container_name: nexus-console
+    container_name: jambu-console
     restart: unless-stopped
     environment:
       - PORT=8090
@@ -47,10 +47,10 @@ services:
       - "../:/nexus:ro"
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.nexus-console.rule=Host(`${NEXUS_DOMAIN}`)"
-      - "traefik.http.routers.nexus-console.entrypoints=websecure"
-      - "traefik.http.routers.nexus-console.tls.certresolver=letsencrypt"
-      - "traefik.http.services.nexus-console.loadbalancer.server.port=8090"
+      - "traefik.http.routers.jambu-console.rule=Host(`${NEXUS_DOMAIN}`)"
+      - "traefik.http.routers.jambu-console.entrypoints=websecure"
+      - "traefik.http.routers.jambu-console.tls.certresolver=letsencrypt"
+      - "traefik.http.services.jambu-console.loadbalancer.server.port=8090"
     deploy:
       resources:
         limits:

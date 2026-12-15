@@ -1,8 +1,8 @@
 # Binários
 bin/
 *.exe
-nexus-console/nexus-console
-nexus-mcp/nexus-mcp
+jambu-console/jambu-console
+jambu-mcp/jambu-mcp
 
 # Dependências e Builds
 dist/

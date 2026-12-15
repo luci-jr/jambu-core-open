@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "nexus": {
+    "jambu-core": {
       "type": "stdio",
-      "command": "./nexus-mcp/nexus-mcp",
+      "command": "./jambu-mcp/jambu-mcp",
       "args": []
     }
   }

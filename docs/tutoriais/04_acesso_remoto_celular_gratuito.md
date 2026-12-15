@@ -1,6 +1,6 @@
-# 📱 Tutorial 04: Como Acessar o Nexus no Celular Fora de Casa (100% Gratuito)
+# 📱 Tutorial 04: Como Acessar o Jambu Core no Celular Fora de Casa (100% Gratuito)
 
-Você não precisa pagar servidores caros, ter IP fixo ou abrir portas no roteador de casa (*port forwarding*) para acessar o **Nexus Web Console** no seu celular via 4G/5G.
+Você não precisa pagar servidores caros, ter IP fixo ou abrir portas no roteador de casa (*port forwarding*) para acessar o **Jambu Core Web Console** no seu celular via 4G/5G.
 
 Neste guia, você aprenderá as **duas melhores soluções gratuitas e seguras da indústria** para conectar seu celular ao seu computador de qualquer lugar do mundo.
 
@@ -13,8 +13,8 @@ O **[Tailscale](https://tailscale.com)** cria uma rede privada segura (baseada n
 ```text
 +-----------------------+                            +-------------------------------+
 |     SEU COMPUTADOR    |       Criptografia         |       SEU CELULAR (4G/5G)     |
-|   Nexus Console :8090 | <════════════════════════> |     Navegador ou App PWA      |
-| (Tailscale: 100.x.y.z)|     WireGuard Ponta-a-Ponta| (Tailscale: http://nexus:8090)|
+|   Jambu Core Console :8090 | <════════════════════════> |     Navegador ou App PWA      |
+| (Tailscale: 100.x.y.z)|     WireGuard Ponta-a-Ponta| (Tailscale: http://jambu-core:8090)|
 +-----------------------+                            +-------------------------------+
 ```
 
@@ -50,10 +50,10 @@ O **[Tailscale](https://tailscale.com)** cria uma rede privada segura (baseada n
 ---
 
 ### 📲 Dica de Ouro: Transforme em App no Celular (PWA)
-1. Com a página do Nexus Console aberta no navegador do celular:
+1. Com a página do Jambu Core Console aberta no navegador do celular:
    * **No Android (Chrome):** Toque nos 3 pontinhos no canto superior e selecione **"Adicionar à tela inicial"** ou **"Instalar aplicativo"**.
    * **No iPhone (Safari):** Toque no botão de compartilhar (quadrado com seta para cima) e escolha **"Adicionar à Tela de Início"**.
-2. **Pronto!** O Nexus agora se comporta como um **aplicativo nativo de celular**, abrindo em tela cheia com o ícone oficial do ecossistema, sem barra de navegação!
+2. **Pronto!** O Jambu Core agora se comporta como um **aplicativo nativo de celular**, abrindo em tela cheia com o ícone oficial do ecossistema, sem barra de navegação!
 
 ---
 
@@ -70,7 +70,7 @@ Se você não quiser instalar o app da VPN no celular e preferir acessar atravé
    sudo dpkg -i cloudflared.deb
    ```
 
-2. **Inicie um túnel temporário direto para a porta do Nexus:**
+2. **Inicie um túnel temporário direto para a porta do Jambu Core:**
    ```bash
    cloudflared tunnel --url http://localhost:8090
    ```
@@ -98,5 +98,5 @@ Se você não quiser instalar o app da VPN no celular e preferir acessar atravé
 ---
 
 ## 🎯 Conclusão
-Com o **Tailscale**, você tem o poder do **Nexus Ecosystem** e do seu Squad de IA rodando no seu computador potente em casa, acessível da palma da sua mão na rua, no café ou em viagem com **custo zero**.
+Com o **Tailscale**, você tem o poder do **Jambu Core Ecosystem** e do seu Squad de IA rodando no seu computador potente em casa, acessível da palma da sua mão na rua, no café ou em viagem com **custo zero**.
 

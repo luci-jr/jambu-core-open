@@ -28,12 +28,12 @@ if [ "$OPCAO" = "1" ]; then
     echo ""
     echo "⚡ Iniciando Nexus Web Console no modo Local..."
     cd "${ROOT_DIR}"
-    if [ ! -f "bin/nexus-console" ]; then
+    if [ ! -f "bin/jambu-console" ]; then
         echo "📦 Binário não encontrado. Compilando com 'make build'..."
         make build
     fi
     echo "🚀 Acessando painel em: http://localhost:8090"
-    ./bin/nexus-console
+    ./bin/jambu-console
 elif [ "$OPCAO" = "2" ]; then
     echo ""
     echo "☁️  Iniciando modo Nuvem / VPS..."

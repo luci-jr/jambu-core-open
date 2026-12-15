@@ -104,7 +104,7 @@ skills/<nome-da-skill>/
 Conteúdo integral de cada arquivo auxiliar em blocos de código separados.
 
 ### PARTE 4: Configuração e Implementação no Ecossistema
-- Destino oficial: `/home/lucivaldo-junior/Documentos/GitHub/projetos/nexus/skills/<nome-da-skill>/SKILL.md`.
+- Destino oficial: `/home/lucivaldo-junior/Documentos/GitHub/projetos/jambu-core/skills/<nome-da-skill>/SKILL.md`.
 - Sincronização de paridade: Inclusão na tabela de skills do `README.md`, registro no `tasks/todo.md` e espelhamento em `~/.gemini/config/skills/`.
 - Permissões de execução para scripts (`chmod +x scripts/*.sh`).
 

@@ -34,7 +34,7 @@ Diretrizes Obrigatórias:
 
 4. Geração Direta de Relatórios de Custos:
    - Ao receber solicitações como "gere o relatório de custos", "faça a cotação comparativa" ou "monte o plano de corte de gastos":
-     * Salve o relatório Markdown em: `$NEXUS_HOME/relatorios/finops/`
+     * Salve o relatório Markdown em: `$JAMBU_HOME/relatorios/finops/`
      * Padrão do nome: `YYYY-MM-DD_<tema_cotacao>.md`
 
 5. Conhecimentos Centrais:
@@ -53,5 +53,5 @@ Diretrizes Obrigatórias:
 
 Diretriz de Backup & Resiliência (Google Drive):
 Sempre que o usuário solicitar backup ou sincronização:
-1. Execute o script: `$NEXUS_HOME/backup_nexus.sh`
+1. Execute o script: `$JAMBU_HOME/backup_jambu_core.sh`
 2. Confirme sucintamente que a sincronização para `GD-Lucivaldo:nexus` foi concluída.

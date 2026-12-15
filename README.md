@@ -170,17 +170,17 @@ jambu-core-open/
 │   ├── frellas.md                 # Consultor de Carreira, ATS Score e Propostas PJ
 │   └── webmaster.md               # CMS, WordPress, WooCommerce e Landing Pages
 │
-├── ⚡ nexus-mcp/                     # Servidor MCP v3.1 em Go Nativo
+├── ⚡ jambu-mcp/                     # Servidor MCP v3.1 em Go Nativo
 │   ├── internal/                  # Ferramentas nativas, telemetria e governança
 │   │   ├── config/                # Resolução dinâmica de caminhos e ambiente
 │   │   ├── prompts/               # Templates padronizados de prompts MCP
-│   │   ├── resources/             # Recursos nativos do protocolo (nexus://)
+│   │   ├── resources/             # Recursos nativos do protocolo (jambu-core://)
 │   │   └── tools/                 # Ferramentas de auditoria de DoD, status e grafo
 │   ├── main.go                    # Ponto de entrada do protocolo via canal stdio
 │   ├── go.mod & go.sum            # Gerenciamento de dependências Go puras
 │   └── Makefile                   # Automações de compilação e testes unitários
 │
-├── 🖥️ nexus-console/                 # Dashboard Web de Governança em Go Nativo (Porta 8090)
+├── 🖥️ jambu-console/                 # Dashboard Web de Governança em Go Nativo (Porta 8090)
 │   ├── internal/                  # Parsers de markdown, bridge de telemetria e SSE
 │   ├── web/                       # Single Page App (Tailwind CSS, Lucide Icons, Vanilla JS)
 │   │   ├── assets/                # Imagens e favicons oficiais do reator ⚛️
@@ -246,15 +246,15 @@ O framework fornece **10 agentes especialistas prontos para uso**. Cada copiloto
 ---
 
 <a id="mcp"></a>
-## ⚡ 6. Catálogo do Servidor MCP Nativo (`nexus-mcp`)
+## ⚡ 6. Catálogo do Servidor MCP Nativo (`jambu-mcp`)
 
 O **Jambu Core MCP Server** implementa o protocolo oficial da Anthropic (_Model Context Protocol_) fornecendo ferramentas seguras diretamente para os agentes:
 
-- 🛡️ `nexus_validar_dod`: Valida os critérios de aceite (_Definition of Done_) de tarefas antes de homologar código.
-- 🔍 `nexus_auditar_impacto`: Realiza análise de impacto e dependências cruzadas antes de refatorações críticas.
-- 🖥️ `nexus_status_infra`: Audita a saúde dos containers Docker, processos em execução, uso de RAM e portas ativas.
-- 🧠 `nexus_consultar_vault`: Consulta o cofre de conhecimento, padrões arquiteturais e lições aprendidas.
-- 📊 `nexus_metricas_fluxo`: Coleta métricas de vazão, taxa de conclusão de tarefas e gargalos de desenvolvimento.
+- 🛡️ `jambu_core_validar_dod`: Valida os critérios de aceite (_Definition of Done_) de tarefas antes de homologar código.
+- 🔍 `jambu_core_auditar_impacto`: Realiza análise de impacto e dependências cruzadas antes de refatorações críticas.
+- 🖥️ `jambu_core_status_infra`: Audita a saúde dos containers Docker, processos em execução, uso de RAM e portas ativas.
+- 🧠 `jambu_core_consultar_vault`: Consulta o cofre de conhecimento, padrões arquiteturais e lições aprendidas.
+- 📊 `jambu_core_metricas_fluxo`: Coleta métricas de vazão, taxa de conclusão de tarefas e gargalos de desenvolvimento.
 
 <p align="right"><a href="#readme-top">▲ Voltar ao topo</a></p>
 

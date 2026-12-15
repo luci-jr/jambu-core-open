@@ -1,6 +1,6 @@
 # ☁️ Tutorial 05: Deploy na Nuvem & VPS Gratuita (24/7 com SSL Automático)
 
-Bem-vindo ao guia de implantação em nuvem do **Nexus Ecosystem (Open Source Edition)**!
+Bem-vindo ao guia de implantação em nuvem do **Jambu Ecosystem (Open Source Edition)**!
 
 Este tutorial ensina como colocar o seu **Nexus Web Console** e ecossistema de governança rodando 24 horas por dia, 7 dias por semana, em uma máquina virtual (VPS) na nuvem, com **HTTPS automático (SSL Let's Encrypt)** e **custo zero** utilizando camadas Always Free.
 
@@ -115,7 +115,7 @@ O Docker irá:
 ```bash
 docker compose ps
 ```
-Você verá os dois containers (`nexus-traefik` e `nexus-console`) com status `Up`.
+Você verá os dois containers (`nexus-traefik` e `jambu-console`) com status `Up`.
 
 ---
 
@@ -138,7 +138,7 @@ Quando novas versões do Nexus forem lançadas, atualizar é imediato:
 cd ~/nexus-open
 git pull origin main
 cd deploy
-docker compose build --no-cache nexus-console
+docker compose build --no-cache jambu-console
 docker compose up -d
 ```
 

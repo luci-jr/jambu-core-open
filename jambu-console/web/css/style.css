@@ -1,0 +1,992 @@
+    :root {
+      color-scheme: light;
+      --bg-body: #f5efe6;
+      --card-bg: rgba(254, 250, 242, 0.92);
+      --card-border: rgba(205, 189, 167, 0.90);
+      --card-hover: #E0684B;
+      --card-shadow: 0 4px 18px rgba(115, 80, 30, 0.08);
+      --text-main: #34281d;
+      --text-muted: #796855;
+    }
+    html.dark {
+      color-scheme: dark;
+      --bg-body: #141210;
+      --card-bg: rgba(24, 21, 18, 0.91);
+      --card-border: rgba(55, 46, 36, 0.65);
+      --card-hover: #E0684B;
+      --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+      --text-main: #FFFDF9;
+      --text-muted: #A8A095;
+    }
+
+    select {
+      color-scheme: inherit;
+    }
+    select option {
+      background-color: #1e293b;
+      color: #f8fafc;
+    }
+    html:not(.dark) select option {
+      background-color: #ffffff;
+      color: #1e293b;
+    }
+
+    /* Película / Camada Sépia no modo light */
+    html:not(.dark) {
+      filter: sepia(0.24) saturate(1.08) contrast(0.98);
+    }
+    html:not(.dark) body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 99999;
+      background: radial-gradient(circle at 50% 25%, rgba(245, 235, 215, 0.08) 0%, rgba(130, 85, 35, 0.06) 100%);
+      mix-blend-mode: multiply;
+    }
+
+    html {
+      overflow-x: clip;
+    }
+
+    body {
+      background-color: var(--bg-body);
+      background-image: linear-gradient(to bottom, rgba(20, 18, 16, 0.88), rgba(20, 18, 16, 0.78)), url('../assets/bg_retro_cartoon.jpg?v=retro_lucivaldo_crop');
+      background-size: cover;
+      background-position: center bottom;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-weight: 550;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    html:not(.dark) body {
+      background-image: linear-gradient(to bottom, rgba(245, 239, 230, 0.92), rgba(245, 239, 230, 0.85)), url('../assets/bg_retro_cartoon.jpg?v=retro_lucivaldo_crop');
+    }
+
+    /* Responsividade Mobile: no celular, background-attachment scroll evita zoom e travamento de rolagem */
+    @media (max-width: 768px) {
+      html {
+      overflow-x: clip;
+    }
+
+    body {
+        background-attachment: scroll !important;
+        background-position: center bottom !important;
+      }
+    }
+
+    /* Escalas de Acessibilidade / Tamanho de Fonte (A-, A, A+, A+², A+³) */
+    html.font-scale-xs  { font-size: 12px; }
+    html.font-scale-sm  { font-size: 13.5px; }
+    html.font-scale-md  { font-size: 15px; }
+    html.font-scale-lg  { font-size: 17px; }
+    html.font-scale-xl  { font-size: 19.5px; }
+    html.font-scale-2xl { font-size: 22px; }
+
+    .font-scale-btn {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: #94a3b8;
+      font-weight: 700;
+      transition: all 0.2s ease;
+      user-select: none;
+      outline: none;
+    }
+    .font-scale-btn:hover {
+      color: #fffaf5 !important;
+      text-shadow: 
+        0 0 6px rgba(255, 145, 77, 0.9),
+        0 0 14px rgba(255, 145, 77, 0.6),
+        0 0 22px rgba(224, 104, 75, 0.4);
+      transform: translateY(-1px) scale(1.08);
+    }
+    .font-scale-active {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: #ff914d !important;
+      font-weight: 800 !important;
+      text-shadow: 
+        0 0 6px rgba(255, 145, 77, 0.8),
+        0 0 14px rgba(255, 145, 77, 0.5),
+        0 0 22px rgba(160, 82, 45, 0.35);
+    }
+    html:not(.dark) .font-scale-btn {
+      color: #64748b;
+    }
+    html:not(.dark) .font-scale-btn:hover {
+      color: #913521 !important;
+      text-shadow: 0 0 6px rgba(224, 104, 75, 0.45);
+    }
+    html:not(.dark) .font-scale-active {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: #d05335 !important;
+      font-weight: 800 !important;
+      text-shadow: 0 0 8px rgba(208, 83, 53, 0.5);
+    }
+    .glass-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 1.15rem;
+      box-shadow: var(--card-shadow);
+      transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .glass-card:hover {
+      border-color: var(--card-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(224, 104, 75, 0.15), 0 2px 8px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Markdown Styles para o Vault / Segundo Cérebro */
+    #vault-reading-view h1 { font-size: 1.4rem; font-weight: 800; margin-top: 1rem; margin-bottom: 0.5rem; color: var(--text-main); border-bottom: 1px solid var(--card-border); padding-bottom: 0.25rem; }
+    #vault-reading-view h2 { font-size: 1.2rem; font-weight: 700; margin-top: 1rem; margin-bottom: 0.4rem; color: var(--text-main); }
+    #vault-reading-view h3 { font-size: 1.05rem; font-weight: 600; margin-top: 0.8rem; margin-bottom: 0.3rem; color: var(--text-main); }
+    #vault-reading-view p { margin-bottom: 0.75rem; line-height: 1.6; }
+    #vault-reading-view ul { list-style-type: disc; margin-left: 1.25rem; margin-bottom: 0.75rem; }
+    #vault-reading-view ol { list-style-type: decimal; margin-left: 1.25rem; margin-bottom: 0.75rem; }
+    #vault-reading-view li { margin-bottom: 0.25rem; }
+    #vault-reading-view pre { background: #0a0e17; padding: 0.75rem 1rem; border-radius: 0.5rem; overflow-x: auto; margin-bottom: 0.75rem; border: 1px solid rgba(255,255,255,0.08); }
+    #vault-reading-view code { font-family: 'JetBrains Mono', monospace; font-size: 0.85em; background: rgba(112, 214, 255, 0.1); padding: 0.15rem 0.35rem; border-radius: 0.25rem; color: #38bdf8; }
+    #vault-reading-view pre code { background: transparent; padding: 0; color: #e2e8f0; }
+    #vault-reading-view blockquote { border-left: 3px solid #f59e0b; padding-left: 0.75rem; margin-bottom: 0.75rem; color: var(--text-muted); font-style: italic; background: rgba(245, 158, 11, 0.05); padding-top: 0.25rem; padding-bottom: 0.25rem; border-radius: 0 0.375rem 0.375rem 0; }
+    #vault-reading-view table { width: 100%; border-collapse: collapse; margin-bottom: 1rem; font-size: 0.85rem; }
+    #vault-reading-view th, #vault-reading-view td { border: 1px solid var(--card-border); padding: 0.4rem 0.6rem; text-align: left; }
+    #vault-reading-view th { background: rgba(0,0,0,0.05); font-weight: 600; }
+    html.dark #vault-reading-view th { background: rgba(255,255,255,0.05); }
+
+    /* Ocultar barra lateral de rolagem global na janela mantendo rolagem livre com roda do mouse / toque */
+    html, body {
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+    }
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+    }
+
+    /* Scrollbar Global Elegante e Minimalista para contêineres internos */
+    *::-webkit-scrollbar,
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    *::-webkit-scrollbar-track,
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    *::-webkit-scrollbar-thumb,
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 9999px;
+      transition: background 0.2s ease;
+    }
+    *::-webkit-scrollbar-thumb:hover,
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(99, 102, 241, 0.6);
+    }
+    html.dark *::-webkit-scrollbar-thumb,
+    html.dark ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.5);
+    }
+    html.dark *::-webkit-scrollbar-thumb:hover,
+    html.dark ::-webkit-scrollbar-thumb:hover {
+      background: rgba(129, 140, 248, 0.75);
+    }
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+    }
+    html.dark * {
+      scrollbar-color: rgba(71, 85, 105, 0.5) transparent;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(99, 102, 241, 0.6); }
+    .tab-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.65rem;
+      border-radius: 0.75rem;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-muted);
+      background: rgba(148, 163, 184, 0.05);
+      cursor: pointer;
+      user-select: none;
+      width: 100%;
+      min-width: 0;
+      text-align: left;
+    }
+    @media (max-width: 639px) {
+      #nav-tabs-wrapper {
+        padding-top: 0.5rem;
+        padding-bottom: 0.35rem;
+      }
+      .menu-bar-container {
+        padding: 0.35rem;
+        margin-bottom: 0.45rem;
+      }
+      /* No mobile: alinhado um embaixo do outro e do lado (Grid 2x2 simétrico e alinhado) */
+      .menu-bar-container nav {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        width: 100% !important;
+        gap: 0.5rem !important;
+      }
+      .nav-cat-btn {
+        width: 100% !important;
+        padding: 0.45rem 0.4rem !important;
+        font-size: 0.75rem !important;
+        gap: 0.35rem !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+        justify-content: center !important;
+        text-align: center !important;
+      }
+      .nav-cat-badge {
+        font-size: 0.65rem;
+        padding: 0.1rem 0.35rem;
+        display: inline-block !important;
+      }
+      
+      /* Grid 2x2 no mobile para abas: dois do lado e dois embaixo com espaçamento harmonioso */
+      #nav-tabs-bar {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        width: 100% !important;
+        gap: 0.5rem !important;
+        padding: 0.45rem !important;
+        overflow-x: visible !important;
+      }
+      .tab-btn {
+        width: 100% !important;
+        min-width: 0 !important;
+        flex-shrink: 1 !important;
+        padding: 0.5rem 0.6rem !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: flex-start !important;
+        text-align: left !important;
+        min-height: 42px !important;
+      }
+      .tab-btn.hidden {
+        display: none !important;
+      }
+      .tab-btn .tab-icon-box {
+        width: 2rem !important;
+        height: 2rem !important;
+      }
+      .tab-btn .tab-icon-box svg {
+        width: 1.15rem !important;
+        height: 1.15rem !important;
+      }
+      .tab-btn span.font-bold {
+        font-size: 0.75rem !important;
+      }
+      .tab-btn p {
+        display: none !important;
+      }
+      .tab-btn .tab-badge {
+        display: inline-block !important;
+        font-size: 0.58rem !important;
+        padding: 0.08rem 0.3rem !important;
+      }
+      .gfilter-btn {
+        padding: 0.35rem 0.65rem;
+        font-size: 0.75rem;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      /* Cabeçalhos de módulo simétricos e alinhados em todas as versões (Mobile e Desktop) */
+      section > .retro-card {
+        padding: 1rem !important;
+        gap: 0.75rem !important;
+        margin-bottom: 1rem !important;
+      }
+      section > .retro-card .w-14.h-14,
+      section > .retro-card .w-12.h-12 {
+        width: 3rem !important;
+        height: 3rem !important;
+        border-radius: 0.85rem !important;
+      }
+      section > .retro-card .w-14.h-14 i,
+      section > .retro-card .w-14.h-14 svg,
+      section > .retro-card .w-12.h-12 i,
+      section > .retro-card .w-12.h-12 svg {
+        width: 1.5rem !important;
+        height: 1.5rem !important;
+      }
+      section > .retro-card h2 {
+        font-size: 1.05rem !important;
+        line-height: 1.3 !important;
+      }
+      section > .retro-card p {
+        display: block !important;
+        font-size: 0.75rem !important;
+        line-height: 1.4 !important;
+        margin-top: 0.25rem !important;
+      }
+      section > .retro-card .inline-flex,
+      section > .retro-card span[class*="rounded-full"] {
+        display: inline-flex !important;
+      }
+      section > .retro-card button {
+        padding: 0.45rem 0.75rem !important;
+        font-size: 0.75rem !important;
+      }
+
+      /* Barras de filtro em linha única deslizante no celular */
+      div[class*="border-b"] > .flex.items-center {
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        scrollbar-width: none !important;
+        -webkit-overflow-scrolling: touch;
+      }
+      div[class*="border-b"] > .flex.items-center::-webkit-scrollbar {
+        display: none !important;
+      }
+      div[class*="border-b"] > .flex.items-center button {
+        flex-shrink: 0 !important;
+        white-space: nowrap !important;
+      }
+    }
+    .tab-btn:hover {
+      color: var(--text-main);
+      background: rgba(224, 104, 75, 0.06);
+      border-color: rgba(224, 104, 75, 0.3);
+      transform: translateY(-1px);
+    }
+    .tab-btn.active {
+      background: rgba(224, 104, 75, 0.08) !important;
+      border: 1.5px solid #E0684B !important;
+      color: #E0684B !important;
+      box-shadow: 0 0 0 1px rgba(224, 104, 75, 0.25), 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    html.dark .tab-btn {
+      background: rgba(26, 24, 21, 0.6);
+      border-color: rgba(56, 50, 42, 0.7);
+      color: var(--text-muted);
+    }
+    html.dark .tab-btn:hover {
+      background: rgba(38, 35, 30, 0.85);
+      border-color: rgba(163, 154, 142, 0.35);
+      color: var(--text-main);
+    }
+    html.dark .tab-btn.active {
+      color: #FFFDF9 !important;
+      background: rgba(224, 104, 75, 0.08) !important;
+      border: 1.5px solid #E0684B !important;
+      box-shadow: 0 0 0 1px rgba(224, 104, 75, 0.35), 0 2px 10px rgba(0, 0, 0, 0.25);
+    }
+    #nav-tabs-bar.hidden {
+      display: none !important;
+    }
+    .tab-icon-box {
+      width: 1.85rem;
+      height: 1.85rem;
+      border-radius: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.2s ease;
+    }
+    .tab-btn:hover .tab-icon-box {
+      transform: scale(1.08);
+    }
+    .tab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.2rem 0.5rem;
+      border-radius: 9999px;
+      font-size: 0.6875rem;
+      font-family: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+      font-weight: 700;
+      line-height: 1;
+      background: rgba(100, 116, 139, 0.18);
+      color: inherit;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+    .tab-btn.active .tab-badge {
+      background: rgba(224, 104, 75, 0.25);
+      color: #E0684B;
+    }
+    html.dark .tab-btn.active .tab-badge {
+      background: rgba(224, 104, 75, 0.3);
+      color: #FFFDF9;
+    }
+
+    /* Estilos da Barra de Menu Principal (Menu Bar) */
+    .menu-bar-container {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.45rem 0.75rem;
+      border-radius: 1.15rem;
+      background: rgba(226, 232, 240, 0.85);
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      backdrop-filter: blur(12px);
+      margin-bottom: 0.625rem;
+      gap: 0.75rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .menu-bar-container::-webkit-scrollbar {
+      display: none;
+    }
+    html.dark .menu-bar-container {
+      background: rgba(26, 24, 20, 0.98);
+      border-color: rgba(72, 64, 52, 0.95);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+    }
+    /* Barra & Botões Retrô Pixel Arcade 8-Bit (Cantos Levemente Arredondados + Padronização Global) */
+    #nav-pillars-bar {
+      border-radius: 8px !important;
+      background: #14110e !important;
+      border: 2px solid #3c3126 !important;
+      box-shadow: inset 0 0 0 2px #0b0907, 0 4px 0 0 rgba(0, 0, 0, 0.35) !important;
+      padding: 5px !important;
+    }
+    html:not(.dark) #nav-pillars-bar {
+      background: #efe4d2 !important;
+      border: 2px solid #9b8468 !important;
+      box-shadow: inset 0 0 0 2px #dfd0b8, 0 3px 0 0 rgba(70, 52, 34, 0.25) !important;
+    }
+    .nav-cat-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.42rem 0.9rem;
+      border-radius: 6px !important;
+      font-size: 0.8125rem;
+      font-family: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      transition: transform 70ms steps(2), background-color 80ms linear, border-color 80ms linear, color 80ms linear;
+      cursor: pointer;
+      user-select: none;
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+      color: #4a3b2c;
+      background: #f7efe2;
+      border: 2px solid #9c866b;
+      box-shadow: 0 3px 0 0 #6e5b46, inset 0 2px 0 0 rgba(255, 255, 255, 0.7);
+    }
+    .nav-cat-btn:hover {
+      color: #241911;
+      background: #fff8ec;
+      border-color: #c96c3d;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 0 #6e5b46, inset 0 2px 0 0 rgba(255, 232, 198, 0.85);
+    }
+    .nav-cat-btn:active {
+      transform: translateY(2px) !important;
+      box-shadow: 0 1px 0 0 #0a0806 !important;
+    }
+    html.dark .nav-cat-btn {
+      color: #d6c8b6;
+      background: #1d1814;
+      border: 2px solid #493b2d;
+      box-shadow: 0 3px 0 0 #0a0806, inset 0 2px 0 0 rgba(255, 232, 198, 0.08);
+    }
+    html.dark .nav-cat-btn:hover {
+      background: #27201a;
+      border-color: #c96c3d;
+      color: #fff3e2;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 0 #0a0806, inset 0 2px 0 0 rgba(255, 194, 120, 0.16);
+    }
+    .nav-cat-btn.active {
+      background: #f7dfd0 !important;
+      color: #9e3d16 !important;
+      border: 2px solid #e0684b !important;
+      box-shadow: 0 3px 0 0 #8a3818, inset 0 2px 0 0 rgba(255, 230, 210, 0.7) !important;
+      transform: translateY(0);
+    }
+    html.dark .nav-cat-btn.active {
+      background: #2f1d14 !important;
+      color: #ffe7c2 !important;
+      border: 2px solid #e6763f !important;
+      box-shadow: 0 3px 0 0 #7b3414, inset 0 2px 0 0 rgba(255, 180, 110, 0.25) !important;
+    }
+    /* Padronização Global Pixel Arcade 8-Bit (cantos 6px + borda 2px + sombra tátil em todo o projeto) */
+    #cortex-subnav-bar button,
+    #vault-subnav-bar button,
+    #estudio-subnav-bar button,
+    #ops-subnav-bar button,
+    header button[class*="border"]:not(#btn-logo-home),
+    main button[class*="border"],
+    #tab-home a[class*="border"],
+    #gnp-idle-summary .grid > div,
+    .tab-btn {
+      border-radius: 6px !important;
+      border-width: 2px !important;
+      box-shadow: 0 3px 0 0 #0a0806, inset 0 2px 0 0 rgba(255, 232, 198, 0.09);
+      transition: transform 70ms steps(2), background-color 80ms linear, border-color 80ms linear, color 80ms linear;
+    }
+    html:not(.dark) #cortex-subnav-bar button,
+    html:not(.dark) #vault-subnav-bar button,
+    html:not(.dark) #estudio-subnav-bar button,
+    html:not(.dark) #ops-subnav-bar button,
+    html:not(.dark) header button[class*="border"]:not(#btn-logo-home),
+    html:not(.dark) main button[class*="border"],
+    html:not(.dark) #tab-home a[class*="border"],
+    html:not(.dark) #gnp-idle-summary .grid > div,
+    html:not(.dark) .tab-btn {
+      box-shadow: 0 3px 0 0 #6e5b46, inset 0 2px 0 0 rgba(255, 255, 255, 0.65);
+    }
+    #cortex-subnav-bar button:hover,
+    #vault-subnav-bar button:hover,
+    #estudio-subnav-bar button:hover,
+    #ops-subnav-bar button:hover,
+    header button[class*="border"]:not(#btn-logo-home):hover,
+    main button[class*="border"]:hover,
+    #tab-home a[class*="border"]:hover,
+    #gnp-idle-summary .grid > div:hover,
+    .tab-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 0 #0a0806, inset 0 2px 0 0 rgba(255, 194, 120, 0.18);
+    }
+    #cortex-subnav-bar button:active,
+    #vault-subnav-bar button:active,
+    #estudio-subnav-bar button:active,
+    #ops-subnav-bar button:active,
+    header button[class*="border"]:not(#btn-logo-home):active,
+    main button[class*="border"]:active,
+    #tab-home a[class*="border"]:active,
+    #gnp-idle-summary .grid > div:active,
+    .tab-btn:active {
+      transform: translateY(2px) !important;
+      box-shadow: 0 1px 0 0 #0a0806 !important;
+    }
+
+    /* Painéis e Containers Principais no mesmo estilo Pixel Arcade 8-Bit (cantos 8px + borda 2px) */
+    #gnp-idle-summary,
+    #graph-node-panel,
+    #graph-canvas-card,
+    #tab-home .grid > div[class*="border"],
+    #tab-vault section > div > div[class*="border"],
+    #terminal-container,
+    main section > div[class*="rounded-2xl"][class*="border"],
+    main div[class*="rounded-2xl"][class*="border"]:not(#graph-controls) {
+      border-radius: 8px !important;
+      border-width: 2px !important;
+      box-shadow: 0 3px 0 0 #0a0806, inset 0 2px 0 0 rgba(255, 232, 198, 0.06);
+    }
+    html:not(.dark) #gnp-idle-summary,
+    html:not(.dark) #graph-node-panel,
+    html:not(.dark) #graph-canvas-card,
+    html:not(.dark) #tab-home .grid > div[class*="border"],
+    html:not(.dark) #tab-vault section > div > div[class*="border"],
+    html:not(.dark) #terminal-container,
+    html:not(.dark) main section > div[class*="rounded-2xl"][class*="border"],
+    html:not(.dark) main div[class*="rounded-2xl"][class*="border"]:not(#graph-controls) {
+      box-shadow: 0 3px 0 0 #6e5b46, inset 0 2px 0 0 rgba(255, 255, 255, 0.65);
+    }
+    #graph-controls {
+      border-radius: 6px !important;
+      border-width: 2px !important;
+      box-shadow: 0 3px 0 0 #0a0806 !important;
+    }
+
+    /* Ajustes Completos do Tema Claro (Papel Craft Pixel Arcade com Alto Contraste) */
+    html:not(.dark) header {
+      background: rgba(247, 239, 226, 0.96) !important;
+      border-bottom: 2px solid #9b8468 !important;
+      color: #241911 !important;
+    }
+    html:not(.dark) header h1,
+    html:not(.dark) header #btn-logo-home span {
+      color: #241911 !important;
+    }
+    html:not(.dark) header button[class*="border"]:not(#btn-logo-home) {
+      background: #fff8ec !important;
+      border-color: #9c866b !important;
+      color: #2d241e !important;
+    }
+    html:not(.dark) header button[class*="border"]:not(#btn-logo-home):hover {
+      background: #f7dfd0 !important;
+      border-color: #e0684b !important;
+      color: #9e3d16 !important;
+    }
+    html:not(.dark) #cortex-subnav-bar button,
+    html:not(.dark) #vault-subnav-bar button,
+    html:not(.dark) #estudio-subnav-bar button,
+    html:not(.dark) #ops-subnav-bar button {
+      background: #f7efe2 !important;
+      border-color: #9c866b !important;
+      color: #4a3b2c !important;
+    }
+    html:not(.dark) #cortex-subnav-bar button:hover,
+    html:not(.dark) #vault-subnav-bar button:hover,
+    html:not(.dark) #estudio-subnav-bar button:hover,
+    html:not(.dark) #ops-subnav-bar button:hover {
+      background: #fff8ec !important;
+      border-color: #c96c3d !important;
+      color: #241911 !important;
+    }
+    html:not(.dark) #cortex-subnav-bar button.subnav-active,
+    html:not(.dark) #vault-subnav-bar button.subnav-active,
+    html:not(.dark) #estudio-subnav-bar button.subnav-active,
+    html:not(.dark) #ops-subnav-bar button.subnav-active {
+      background: #f7dfd0 !important;
+      border-color: #e0684b !important;
+      color: #9e3d16 !important;
+      box-shadow: 0 2px 0 0 #8a3818, inset 0 1px 0 0 rgba(255, 230, 210, 0.7) !important;
+    }
+    html:not(.dark) #gnp-idle-summary,
+    html:not(.dark) #graph-node-panel,
+    html:not(.dark) #tab-home .grid > div[class*="border"],
+    html:not(.dark) #tab-home a[class*="border"] {
+      background: #fbf6ec !important;
+      border-color: #9c866b !important;
+      color: #2d241e !important;
+    }
+    html:not(.dark) #gnp-idle-summary .grid > div,
+    html:not(.dark) #gnp-idle-summary button {
+      background: #f3eadb !important;
+      border-color: #b49d80 !important;
+      color: #2d241e !important;
+    }
+    html:not(.dark) #gnp-idle-summary .grid > div:hover,
+    html:not(.dark) #gnp-idle-summary button:hover {
+      background: #fff8ec !important;
+      border-color: #e0684b !important;
+      color: #9e3d16 !important;
+    }
+    html:not(.dark) #gnp-idle-summary .text-\[\#ffe394\],
+    html:not(.dark) #gnp-idle-summary .text-\[\#e8b26a\] {
+      color: #b45309 !important;
+    }
+    html:not(.dark) #gnp-idle-summary .text-\[\#6ee2d8\] {
+      color: #0f766e !important;
+    }
+    html:not(.dark) #gnp-idle-summary .text-\[\#6eb6f5\] {
+      color: #1d4ed8 !important;
+    }
+    html:not(.dark) #gnp-idle-summary .text-\[\#a39887\],
+    html:not(.dark) #gnp-idle-summary .text-\[\#8c8172\] {
+      color: #6e5b46 !important;
+    }
+    html:not(.dark) #tab-home h2,
+    html:not(.dark) #tab-home strong,
+    html:not(.dark) #tab-home a .font-bold {
+      color: #241911 !important;
+    }
+    html:not(.dark) #tab-home p,
+    html:not(.dark) #tab-home li span,
+    html:not(.dark) #tab-home a .text-\[\#a39887\] {
+      color: #574736 !important;
+    }
+    html:not(.dark) footer {
+      background: rgba(247, 239, 226, 0.94) !important;
+      color: #4a3b2c !important;
+      border-top-color: #c2ae92 !important;
+    }
+    html:not(.dark) .neon-user-name {
+      color: #b45309 !important;
+      text-shadow: none !important;
+    }
+    .nav-cat-badge {
+      font-size: 0.6875rem;
+      font-family: 'IBM Plex Mono', 'JetBrains Mono', monospace;
+      padding: 0.15rem 0.5rem;
+      border-radius: 9999px;
+      font-weight: 700;
+      line-height: 1;
+      background: rgba(0, 0, 0, 0.15);
+      border: 1px solid rgba(0, 0, 0, 0.1);
+    }
+    .nav-cat-btn.active .nav-cat-badge {
+      background: rgba(224, 104, 75, 0.22) !important;
+      color: #E0684B !important;
+      border-color: rgba(224, 104, 75, 0.45) !important;
+    }
+    html.dark .nav-cat-btn.active .nav-cat-badge {
+      background: rgba(224, 104, 75, 0.22) !important;
+      color: #FFFDF9 !important;
+      border-color: rgba(224, 104, 75, 0.45) !important;
+    }
+
+    /* Estilos Retrô Game & World Map (eddyOS / Riley Adkisson / Nokia 3310 HUD) */
+    .retro-grid-bg {
+      background-image: 
+        linear-gradient(to right, rgba(224, 104, 75, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(224, 104, 75, 0.06) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+    /* 👾 ESTILO RETRO GAMER PIXEL (Arcade Cockpit 8-Bit / 16-Bit) */
+    .font-pixel { font-family: 'Press Start 2P', monospace; }
+    .font-silkscreen { font-family: 'Silkscreen', monospace; }
+    .font-pixelify { font-family: 'Pixelify Sans', sans-serif; }
+    .font-arcade { font-family: 'VT323', monospace; }
+
+    .retro-card {
+      background: rgba(22, 20, 17, 0.96);
+      border: 2px solid #3c3126;
+      border-radius: 8px;
+      transition: transform 70ms steps(2), border-color 90ms linear, box-shadow 90ms linear;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 3px 0 0 #0a0806, inset 0 2px 0 0 rgba(255, 232, 198, 0.08);
+    }
+    .retro-card:hover {
+      border-color: #c96c3d;
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 0 #0a0806, inset 0 2px 0 0 rgba(255, 194, 120, 0.16);
+    }
+    html:not(.dark) .retro-card {
+      background: rgba(255, 253, 249, 0.98);
+      border: 2px solid #9c866b;
+      box-shadow: 0 3px 0 0 #6e5b46, inset 0 2px 0 0 rgba(255, 255, 255, 0.7);
+    }
+    html:not(.dark) .retro-card:hover {
+      border-color: #E0684B;
+      box-shadow: 0 4px 0 0 #8a3818, inset 0 2px 0 0 rgba(255, 232, 198, 0.85);
+    }
+    .pixel-art {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    /* Rodapé com Destaque Neon Estritamente no Nome do Desenvolvedor (Sem fundo azul, brilho âmbar puro) */
+    .neon-user-name {
+      color: #ff914d !important;
+      font-weight: 700;
+      text-shadow: 
+        0 0 6px rgba(255, 145, 77, 0.7),
+        0 0 14px rgba(255, 145, 77, 0.4),
+        0 0 22px rgba(160, 82, 45, 0.3);
+      transition: all 0.2s ease;
+      display: inline-block;
+      text-decoration: none;
+    }
+    .neon-user-name:hover {
+      color: #fffaf5 !important;
+      text-shadow: 
+        0 0 8px rgba(255, 145, 77, 1),
+        0 0 18px rgba(255, 145, 77, 0.9),
+        0 0 30px rgba(224, 104, 75, 0.75),
+        0 0 44px rgba(224, 104, 75, 0.5);
+      transform: translateY(-1px) scale(1.03);
+    }
+    /* Efeito de hover mais simples e limpo no texto complementar do rodapé (sem neon pesado, clareamento suave das letras) */
+    .footer-subtle-hover {
+      color: #94a3b8;
+      transition: color 0.2s ease;
+      user-select: none;
+    }
+    #nexus-footer:hover .footer-subtle-hover {
+      color: #cbd5e1;
+    }
+    .footer-subtle-hover:hover {
+      color: #f8fafc !important;
+    }
+    html:not(.dark) .footer-subtle-hover {
+      color: #64748b;
+    }
+    html:not(.dark) #nexus-footer:hover .footer-subtle-hover {
+      color: #334155;
+    }
+    html:not(.dark) .footer-subtle-hover:hover {
+      color: #0f172a !important;
+    }
+
+    .retro-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.65rem 1rem;
+      border-radius: 6px;
+      font-family: 'Silkscreen', monospace;
+      font-size: 0.6875rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: #D46045;
+      color: #FFFDF9;
+      border: 2px solid #2D241E;
+      box-shadow: 3px 3px 0px #000000;
+      cursor: pointer;
+      transition: all 0.1s ease;
+      user-select: none;
+    }
+    .retro-btn-primary:hover {
+      background: #DE7057;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px #000000;
+    }
+    .retro-btn-primary:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px #000000;
+    }
+    .retro-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.55rem 0.85rem;
+      border-radius: 6px;
+      font-family: 'Silkscreen', monospace;
+      font-size: 0.625rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(148, 163, 184, 0.08);
+      color: var(--text-main);
+      border: 2px solid rgba(148, 163, 184, 0.3);
+      box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      transition: all 0.1s ease;
+      user-select: none;
+    }
+    .retro-btn-secondary:hover {
+      border-color: #E0684B;
+      color: #E0684B;
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px rgba(0, 0, 0, 0.6);
+    }
+    .retro-btn-secondary:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0px rgba(0, 0, 0, 0.4);
+    }
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.375rem;
+      padding: 0.45rem 0.85rem;
+      border-radius: 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .btn-action:hover {
+      background: rgba(99, 102, 241, 0.1);
+      border-color: rgba(99, 102, 241, 0.35);
+      color: #4f46e5;
+      transform: translateY(-1px);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+    html.dark .btn-action:hover {
+      color: #a5b4fc;
+      background: rgba(99, 102, 241, 0.2);
+      border-color: rgba(129, 140, 248, 0.4);
+    }
+    .btn-action:active {
+      transform: scale(0.97);
+    }
+    .clickable-card {
+      cursor: pointer;
+      transition: all 0.2s ease-in-out;
+    }
+    .clickable-card:hover {
+      transform: translateY(-2px);
+    }
+    .gfilter-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 9999px;
+      font-size: 0.6875rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      color: var(--text-muted);
+      background: rgba(148, 163, 184, 0.05);
+      cursor: pointer;
+    }
+    .gfilter-btn:hover {
+      color: var(--text-main);
+      background: rgba(99, 102, 241, 0.12);
+      border-color: rgba(99, 102, 241, 0.4);
+    }
+    .gfilter-btn.active {
+      background: rgba(99, 102, 241, 0.25) !important;
+      border-color: rgba(129, 140, 248, 0.7) !important;
+      color: #818cf8 !important;
+      box-shadow: 0 2px 8px rgba(99, 102, 241, 0.3);
+    }
+    .gnp-tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem 0.65rem;
+      border-radius: 0.65rem;
+      color: #94a3b8;
+      font-size: 0.72rem;
+      font-weight: 500;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .gnp-tab-btn:hover {
+      color: #f8fafc;
+      background-color: rgba(51, 65, 85, 0.7);
+    }
+    .gnp-tab-btn.active {
+      color: #38bdf8 !important;
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(56, 189, 248, 0.15)) !important;
+      border-color: rgba(56, 189, 248, 0.5) !important;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
+    }
+    /* Supressão total da barra de rolagem em todos os navegadores e dispositivos */
+    .no-scrollbar::-webkit-scrollbar,
+    nav::-webkit-scrollbar,
+    #nav-tabs-wrapper::-webkit-scrollbar,
+    #nav-tabs-bar::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      -webkit-appearance: none !important;
+    }
+    .no-scrollbar,
+    nav,
+    #nav-tabs-wrapper,
+    #nav-tabs-bar {
+      -ms-overflow-style: none !important;
+      scrollbar-width: none !important;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Suavização de Bordas Escuras: elimina bordas frias acinzentadas (slate) no modo escuro */
+    html.dark [class*="border-slate-800"],
+    html.dark [class*="border-slate-700"] {
+      border-color: rgba(55, 46, 36, 0.65) !important;
+    }
+
+
