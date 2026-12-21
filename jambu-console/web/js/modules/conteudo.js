@@ -122,7 +122,7 @@
     function renderConteudoCards() {
       const grid = document.getElementById('conteudo-cards-grid');
       if (!grid) return;
-      const isAuth = window.nexusIsAuthenticated;
+      const isAuth = window.jambuIsAuthenticated;
 
       let items = [];
       if (currentConteudoFilter === 'all' || currentConteudoFilter === 'video') {
@@ -329,12 +329,12 @@
     window.selectThumbVar = selectThumbVar;
 
     async function deleteConteudoItem(tipo, slug, titulo) {
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         openAuthModal('Faça login com a senha mestra para excluir mídias e conteúdos.');
         return;
       }
       const tipoLabel = tipo === 'video' ? 'Vídeo Retro' : (tipo === 'carrossel' ? 'Carrossel' : (tipo === 'site' ? 'Projeto Web' : 'Thumbnail'));
-      const confirmed = await NexusModal.confirm(
+      const confirmed = await JambuModal.confirm(
         `Deseja realmente excluir permanentemente o ${tipoLabel} "${titulo}" (${slug})? A mídia será movida com segurança para a Lixeira (.trash).`,
         {
           title: 'Confirmar Exclusão de Mídia',
@@ -352,7 +352,7 @@
         });
         const data = await res.json();
         if (!res.ok || !data.ok) {
-          await NexusModal.alert('Erro ao excluir mídia: ' + (data.error || 'Falha na requisição'), {
+          await JambuModal.alert('Erro ao excluir mídia: ' + (data.error || 'Falha na requisição'), {
             title: 'Falha na Exclusão',
             type: 'error'
           });
@@ -361,7 +361,7 @@
         await loadConteudoTab();
         if (typeof loadSitesTab === 'function') await loadSitesTab();
       } catch (err) {
-        await NexusModal.alert('Erro de conexão ao excluir mídia: ' + err.message, {
+        await JambuModal.alert('Erro de conexão ao excluir mídia: ' + err.message, {
           title: 'Erro de Conexão',
           type: 'error'
         });

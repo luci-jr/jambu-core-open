@@ -63,7 +63,7 @@ func TestBridgeQuickCommands(t *testing.T) {
 	if !res.OK {
 		t.Errorf("Esperava OK true no /status")
 	}
-	if !strings.Contains(res.Response, "Nexus Lucy Core Online") {
+	if !strings.Contains(res.Response, "Jambu Lucy Core Online") {
 		t.Errorf("Resposta inesperada no /status: %s", res.Response)
 	}
 
@@ -133,7 +133,7 @@ func TestNewBridgeLoadsFromDotEnv(t *testing.T) {
 	t.Setenv("EVOLUTION_TOKEN", "")
 	t.Setenv("EVOLUTION_URL", "")
 	t.Setenv("JAMBU_OWNER_WHATSAPP", "")
-	t.Setenv("NEXUS_OWNER_WHATSAPP", "")
+	t.Setenv("JAMBU_OWNER_WHATSAPP", "")
 
 	b := NewBridge(dir)
 	if b.evolutionToken != "tok-dotenv" {

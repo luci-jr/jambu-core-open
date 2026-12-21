@@ -59,7 +59,7 @@
     function renderSitesGrid() {
       const grid = document.getElementById('sites-cards-grid');
       if (!grid) return;
-      const isAuth = window.nexusIsAuthenticated;
+      const isAuth = window.jambuIsAuthenticated;
 
       let list = sitesData;
       if (currentSiteFilter !== 'all') {
@@ -269,7 +269,7 @@
 
     async function submitSaveSite(event) {
       event.preventDefault();
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         openAuthModal('Faça login com a senha mestra para salvar ou editar projetos web.');
         return;
       }
@@ -302,7 +302,7 @@
         await loadSitesTab();
         await loadConteudoTab();
       } catch (err) {
-        await NexusModal.alert('Erro ao salvar projeto: ' + err.message, {
+        await JambuModal.alert('Erro ao salvar projeto: ' + err.message, {
           title: 'Erro no Salvamento',
           type: 'error'
         });
@@ -313,11 +313,11 @@
     window.submitSaveSite = submitSaveSite;
 
     async function deleteSiteItem(slug, titulo) {
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         openAuthModal('Faça login com a senha mestra para excluir projetos web.');
         return;
       }
-      const confirmed = await NexusModal.confirm(
+      const confirmed = await JambuModal.confirm(
         `Deseja realmente excluir o projeto web "${titulo}"? A pasta em conteudo/sites/${slug} será movida com segurança para a Lixeira (.trash).`,
         {
           title: 'Confirmar Exclusão de Projeto Web',
@@ -341,7 +341,7 @@
         await loadSitesTab();
         await loadConteudoTab();
       } catch (err) {
-        await NexusModal.alert('Erro ao excluir projeto web: ' + err.message, {
+        await JambuModal.alert('Erro ao excluir projeto web: ' + err.message, {
           title: 'Erro na Exclusão',
           type: 'error'
         });

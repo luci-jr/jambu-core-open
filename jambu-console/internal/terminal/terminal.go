@@ -9,13 +9,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
 
-	"github.com/creack/pty"
 	"github.com/gorilla/websocket"
 	"github.com/luci-jr/jambu-console/internal/auth"
+	"github.com/luci-jr/jambu-console/internal/localpty"
 )
 
 var upgrader = websocket.Upgrader{
@@ -34,7 +35,7 @@ type resizeMessage struct {
 
 // Handler gerencia sessões de terminal interativo via WebSockets (Cloud e Local Agent)
 type Handler struct {
-	nexusDir  string
+	jambuDir  string
 	authorize func(*http.Request) bool
 
 	// Estado do agente do PC local
@@ -51,9 +52,9 @@ type Handler struct {
 // NewHandler cria uma nova instância do gerenciador de terminal. authorize é
 // a verificação de autenticação do console (auth.Manager.Authorized): o
 // terminal não tem segredo próprio nem senha padrão.
-func NewHandler(nexusDir string, authorize func(*http.Request) bool) *Handler {
+func NewHandler(jambuDir string, authorize func(*http.Request) bool) *Handler {
 	return &Handler{
-		nexusDir:        nexusDir,
+		jambuDir:        jambuDir,
 		authorize:       authorize,
 		localScrollback: make([]byte, 0, 64*1024),
 	}
@@ -184,12 +185,23 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 	// ==========================================
 	// NÓ DE SHELL: Nativo Local ou Container Nuvem
 	// ==========================================
-	shell := os.Getenv("SHELL")
-	if shell == "" {
-		shell = "/bin/bash"
+	var cmd *exec.Cmd
+	if runtime.GOOS == "windows" {
+		shell := os.Getenv("COMSPEC")
+		if ps, err := exec.LookPath("powershell.exe"); err == nil {
+			cmd = exec.Command(ps, "-NoLogo")
+		} else if shell != "" {
+			cmd = exec.Command(shell)
+		} else {
+			cmd = exec.Command("cmd.exe")
+		}
+	} else {
+		shell := os.Getenv("SHELL")
+		if shell == "" {
+			shell = "/bin/bash"
+		}
+		cmd = exec.Command(shell, "-l")
 	}
-
-	cmd := exec.Command(shell, "-l")
 
 	// Determina o diretório de inicialização do terminal (pasta raiz do usuário / home por padrão)
 	termDir := os.Getenv("JAMBU_CORE_TERMINAL_DIR")
@@ -197,7 +209,7 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 		if home, err := os.UserHomeDir(); err == nil && home != "" {
 			termDir = home
 		} else {
-			termDir = h.nexusDir
+			termDir = h.jambuDir
 		}
 	}
 	cmd.Dir = termDir
@@ -212,7 +224,7 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 			}
 			awsHost := os.Getenv("JAMBU_CORE_AWS_HOST")
 			if awsHost == "" {
-				_ = conn.WriteMessage(websocket.TextMessage, []byte("Defina NEXUS_AWS_HOST com o endereço do seu servidor para usar o terminal da nuvem.\r\n"))
+				_ = conn.WriteMessage(websocket.TextMessage, []byte("Defina JAMBU_AWS_HOST com o endereço do seu servidor para usar o terminal da nuvem.\r\n"))
 				return
 			}
 			awsUser := os.Getenv("JAMBU_CORE_AWS_USER")
@@ -238,7 +250,7 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 			env = append(env,
 				"TERM=xterm-256color",
 				"COLORTERM=truecolor",
-				"JAMBU_CORE_DIR="+h.nexusDir,
+				"JAMBU_CORE_DIR="+h.jambuDir,
 			)
 			cmd.Env = env
 		}
@@ -247,7 +259,7 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 		cmd.Env = append(os.Environ(),
 			"TERM=xterm-256color",
 			"COLORTERM=truecolor",
-			"JAMBU_CORE_DIR="+h.nexusDir,
+			"JAMBU_CORE_DIR="+h.jambuDir,
 			"HOME=/root",
 			"HOSTNAME=jambu-core",
 			"GIT_SSH_COMMAND=ssh -F /dev/null -i /root/.ssh/id_ed25519 -o StrictHostKeyChecking=accept-new",
@@ -256,26 +268,21 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 		)
 	}
 
-	// Inicia o terminal PTY
-	ptyFile, err := pty.Start(cmd)
+	// Inicia o terminal PTY (Unix PTY ou Windows ConPTY)
+	ptySess, err := localpty.Start(cmd.Path, cmd.Args[1:], cmd.Dir, cmd.Env, 120, 30)
 	if err != nil {
 		log.Printf("❌ [JAMBU CORE TERMINAL] Falha ao iniciar PTY: %v", err)
 		_ = conn.WriteMessage(websocket.TextMessage, []byte("Falha ao abrir terminal: "+err.Error()+"\r\n"))
 		return
 	}
 	defer func() {
-		_ = ptyFile.Close()
-		if cmd.Process != nil {
-			_ = cmd.Process.Kill()
-		}
+		_ = ptySess.Close()
 	}()
-
-	_ = pty.Setsize(ptyFile, &pty.Winsize{Rows: 30, Cols: 120})
 
 	var once sync.Once
 	closeAll := func() {
 		once.Do(func() {
-			_ = ptyFile.Close()
+			_ = ptySess.Close()
 			_ = conn.Close()
 		})
 	}
@@ -307,7 +314,7 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 		defer closeAll()
 		buf := make([]byte, 4096)
 		for {
-			n, err := ptyFile.Read(buf)
+			n, err := ptySess.Read(buf)
 			if err != nil {
 				if err != io.EOF {
 					log.Printf("ℹ️ [JAMBU CORE TERMINAL] Saída do PTY encerrada: %v", err)
@@ -345,14 +352,14 @@ func (h *Handler) HandleWebSocket(w http.ResponseWriter, r *http.Request) {
 					continue
 				}
 				if ctrl.Type == "resize" && ctrl.Cols > 0 && ctrl.Rows > 0 {
-					_ = pty.Setsize(ptyFile, &pty.Winsize{Rows: ctrl.Rows, Cols: ctrl.Cols})
+					_ = ptySess.Resize(ctrl.Cols, ctrl.Rows)
 					continue
 				}
 			}
 		}
 
 		if msgType == websocket.BinaryMessage || msgType == websocket.TextMessage {
-			if _, err := ptyFile.Write(p); err != nil {
+			if _, err := ptySess.Write(p); err != nil {
 				break
 			}
 		}

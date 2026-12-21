@@ -1,9 +1,9 @@
 /**
- * 🌌 NEXUS CONSOLE — MOTOR DE TELEMETRIA E WEBSOCKET
+ * 🌌 JAMBU CORE CONSOLE — MOTOR DE TELEMETRIA E WEBSOCKET
  * Gerencia conexões com o daemon do Docker via backend Go, fluxos de registros e simulação.
  */
 
-window.NexusTelemetry = (function() {
+window.JambuTelemetry = (function() {
   let isBackendOnline = false;
   let telemetrySocket = null;
   let logSocket = null;
@@ -43,7 +43,7 @@ window.NexusTelemetry = (function() {
     const logsView = document.getElementById('logs-view');
     if (!logsView) return;
 
-    const selectedNode = window.NexusGraph ? window.NexusGraph.getSelectedNode() : null;
+    const selectedNode = window.JambuGraph ? window.JambuGraph.getSelectedNode() : null;
     const isAgent = selectedNode && (selectedNode.isAgent || selectedNode.type === 'agent');
     const uri = (isAgent ? 'agent://' : 'container://') + containerId;
 
@@ -66,7 +66,7 @@ window.NexusTelemetry = (function() {
     ];
 
     mockLogInterval = setInterval(() => {
-      const curSelected = window.NexusGraph ? window.NexusGraph.getSelectedNode() : null;
+      const curSelected = window.JambuGraph ? window.JambuGraph.getSelectedNode() : null;
       if (!curSelected || curSelected.id !== containerId) {
         clearInterval(mockLogInterval);
         mockLogInterval = null;
@@ -88,7 +88,7 @@ window.NexusTelemetry = (function() {
     }
 
     try {
-      logSocket = new WebSocket(`${window.NexusConfig.GO_LOGS_URL}?id=${containerId}`);
+      logSocket = new WebSocket(`${window.JambuConfig.GO_LOGS_URL}?id=${containerId}`);
       logSocket.onopen = () => {
         if (logsView) {
           logsView.innerHTML = `<span style="color: #06d6a0;">[Canal seguro: container://${containerId}]</span>\n\n`;
@@ -130,7 +130,7 @@ window.NexusTelemetry = (function() {
     reconnectAttempts++;
 
     try {
-      telemetrySocket = new WebSocket(window.NexusConfig.GO_BACKEND_URL);
+      telemetrySocket = new WebSocket(window.JambuConfig.GO_BACKEND_URL);
 
       telemetrySocket.onopen = () => {
         isBackendOnline = true;
@@ -144,18 +144,18 @@ window.NexusTelemetry = (function() {
       telemetrySocket.onmessage = (event) => {
         const data = JSON.parse(event.data);
         if (data.action === 'spawn' || data.action === 'init') {
-          if (window.NexusGraph) window.NexusGraph.spawnStellarNode(data);
+          if (window.JambuGraph) window.JambuGraph.spawnStellarNode(data);
           return;
         }
 
-        const nodes = window.NexusGraph ? window.NexusGraph.getNodes() : [];
+        const nodes = window.JambuGraph ? window.JambuGraph.getNodes() : [];
         let existingNode = nodes.find(n => n.name === data.name || n.id === data.id);
         if (data.action === 'stats' && existingNode) {
           existingNode.cpu = data.cpu;
           existingNode.mem = data.mem;
           existingNode.status = data.status;
 
-          const selectedNode = window.NexusGraph ? window.NexusGraph.getSelectedNode() : null;
+          const selectedNode = window.JambuGraph ? window.JambuGraph.getSelectedNode() : null;
           if (selectedNode && selectedNode.id === existingNode.id) {
             const cpuEl = document.getElementById('metric-cpu');
             const memEl = document.getElementById('metric-mem');
@@ -176,23 +176,23 @@ window.NexusTelemetry = (function() {
           backendBadge.textContent = "Modo Standalone (Go Backend Standby)";
           backendBadge.classList.remove('connected');
         }
-        setTimeout(connectToGoBackend, window.NexusConfig.AUTO_RECONNECT_INTERVAL);
+        setTimeout(connectToGoBackend, window.JambuConfig.AUTO_RECONNECT_INTERVAL);
       };
 
       telemetrySocket.onerror = () => {
         telemetrySocket.close();
       };
     } catch (err) {
-      setTimeout(connectToGoBackend, window.NexusConfig.AUTO_RECONNECT_INTERVAL);
+      setTimeout(connectToGoBackend, window.JambuConfig.AUTO_RECONNECT_INTERVAL);
     }
   }
 
   function sendAction(action) {
-    const selectedNode = window.NexusGraph ? window.NexusGraph.getSelectedNode() : null;
+    const selectedNode = window.JambuGraph ? window.JambuGraph.getSelectedNode() : null;
     if (!selectedNode) return;
 
     if (isBackendOnline) {
-      fetch(`${window.NexusConfig.GO_API_URL}/containers/${selectedNode.id}/${action}`, { method: 'POST' })
+      fetch(`${window.JambuConfig.GO_API_URL}/containers/${selectedNode.id}/${action}`, { method: 'POST' })
         .then(r => r.text())
         .then(msg => alert(`[Go Backend]: ${msg}`))
         .catch(() => alert(`Comando '${action}' enviado para ${selectedNode.name}`));

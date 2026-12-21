@@ -15,7 +15,7 @@
     const highlightNodes = new Set();
     const highlightLinks = new Set();
 
-    // Paleta Espectral de Astrofotografia Cósmica James Webb (Nexus Console v12)
+    // Paleta Espectral de Astrofotografia Cósmica James Webb (Jambu Core Console v12)
     const groupStyles = {
       core:    { color: '#ffb703', label: 'Lucy Core',           val: 26 }, // Dourado Bojo Galáctico
       squad:   { color: '#00f5d4', label: 'Squad Copiloto',     val: 18 }, // Ciano O-III Ionizado
@@ -280,22 +280,22 @@
     }
 
     async function initOrResumeGraph() {
-      const container = document.getElementById('nexus-3d-graph');
+      const container = document.getElementById('jambu-3d-graph');
       if (!container) return;
 
       // 🌌 Prioriza a Supernova Sinapitic Engine (Bloom HDR, esferas solares emissivas e galáxia viva)
-      if (window.NexusGraph) {
-        if (!window.nexusGraphInitialized) {
-          window.nexusGraphInitialized = true;
-          await window.NexusGraph.init(container);
-          if (window.NexusTelemetry) {
-            window.NexusTelemetry.connectToGoBackend();
+      if (window.JambuGraph) {
+        if (!window.jambuGraphInitialized) {
+          window.jambuGraphInitialized = true;
+          await window.JambuGraph.init(container);
+          if (window.JambuTelemetry) {
+            window.JambuTelemetry.connectToGoBackend();
           }
         } else {
-          window.NexusGraph.resize(container.clientWidth || 960, container.clientHeight || 640);
+          window.JambuGraph.resize(container.clientWidth || 960, container.clientHeight || 640);
         }
         if (typeof updateFloatingAstroHUD === 'function') {
-          const live = (window.NexusGraph.getNodes && window.NexusGraph.getNodes()) || [];
+          const live = (window.JambuGraph.getNodes && window.JambuGraph.getNodes()) || [];
           const lucy = live.find(n => n.id === 'lucy-core') || live[0];
           if (lucy) updateFloatingAstroHUD(lucy, 0, live.length);
         }
@@ -330,8 +330,8 @@
         container._hasResizeObs = true;
         const ro = new ResizeObserver(() => {
           if (container.clientWidth && container.clientHeight) {
-            if (window.NexusGraph) {
-              window.NexusGraph.resize(container.clientWidth, container.clientHeight);
+            if (window.JambuGraph) {
+              window.JambuGraph.resize(container.clientWidth, container.clientHeight);
             } else if (graph3DInstance) {
               graph3DInstance.width(container.clientWidth).height(container.clientHeight);
             }
@@ -342,7 +342,7 @@
     }
 
     function build3DGraph() {
-      const container = document.getElementById('nexus-3d-graph');
+      const container = document.getElementById('jambu-3d-graph');
       if (!container || !window.ForceGraph3D || !window.THREE) return;
 
       // Inicialização dos 164 nós em equilíbrio orbital sereno e estável
@@ -433,7 +433,7 @@
           const labelScaleW = isMobile ? 42 : 30;
           const labelScaleH = labelScaleW * (96 / 512);
 
-          const rawName = (node.id === 'nexus-core') ? 'Lucy Core' : (node.name || node.label || node.id || 'Nó Estelar');
+          const rawName = (node.id === 'jambu-core') ? 'Lucy Core' : (node.name || node.label || node.id || 'Nó Estelar');
           const labelText = rawName.length > 22 ? rawName.slice(0, 20) + '…' : rawName;
           const textSprite = createTextSprite(labelText, colorHex, 34, true);
           textSprite.scale.set(labelScaleW, labelScaleH, 1);
@@ -1188,7 +1188,7 @@
       const groupConfig = groupStyles[group] || groupStyles.squad;
 
       const existingNodes = graphData.nodes || [];
-      const randomSource = existingNodes[Math.floor(Math.random() * existingNodes.length)] || { id: 'nexus-core' };
+      const randomSource = existingNodes[Math.floor(Math.random() * existingNodes.length)] || { id: 'jambu-core' };
 
       const newNode = {
         id: id,
@@ -1196,7 +1196,7 @@
         group: group,
         color: groupConfig.color,
         val: groupConfig.val,
-        path: customData ? customData.path : `nexus://agents/${name}`,
+        path: customData ? customData.path : `jambu-core://agents/${name}`,
         summary: customData ? customData.summary : `Instância de microsserviço autônomo gerada dinamicamente.`,
         neighbors: [],
         connectedLinks: [],
@@ -1235,7 +1235,7 @@
     }
 
     function isNodeVisible(n) {
-      if (n.id === 'lucy-core' || n.id === 'nexus-core') return true;
+      if (n.id === 'lucy-core' || n.id === 'jambu-core') return true;
       if (graphFilter !== 'all') {
         if (graphFilter === 'agent') {
           if (n.type !== 'agent' && n.group !== 'core' && n.group !== 'squad' && n.group !== 'egm') return false;
@@ -1257,25 +1257,25 @@
 
     window.focusCurrentDrawerNode = function() {
       if (!selectedGraphNode) return;
-      if (window.NexusGraph && typeof window.NexusGraph.focusNode === 'function') {
-        window.NexusGraph.focusNode(selectedGraphNode);
+      if (window.JambuGraph && typeof window.JambuGraph.focusNode === 'function') {
+        window.JambuGraph.focusNode(selectedGraphNode);
       } else if (typeof focusOnNode === 'function') {
         focusOnNode(selectedGraphNode);
       }
-      if (window.NexusGraph && typeof window.NexusGraph.pulseNode === 'function') {
-        window.NexusGraph.pulseNode(selectedGraphNode);
+      if (window.JambuGraph && typeof window.JambuGraph.pulseNode === 'function') {
+        window.JambuGraph.pulseNode(selectedGraphNode);
       }
     };
 
     function focusOnNode(node, openDrawer = false) {
-      if (window.NexusGraph && typeof window.NexusGraph.focusNode === 'function') {
-        window.NexusGraph.focusNode(node, openDrawer);
+      if (window.JambuGraph && typeof window.JambuGraph.focusNode === 'function') {
+        window.JambuGraph.focusNode(node, openDrawer);
         return;
       }
       if (!graph3DInstance || !node) return;
       selectedGraphNode = node;
-      if (window.NexusGraph && typeof window.NexusGraph.pulseNode === 'function') {
-        window.NexusGraph.pulseNode(node);
+      if (window.JambuGraph && typeof window.JambuGraph.pulseNode === 'function') {
+        window.JambuGraph.pulseNode(node);
       }
       if (openDrawer && typeof openGraphDrawer === 'function') {
         openGraphDrawer(node);
@@ -1321,17 +1321,17 @@
       const searchInput = document.getElementById('graph-search');
       if (searchInput && searchInput.value) {
         searchInput.value = '';
-        if (window.NexusGraph && typeof window.NexusGraph.filterNodes === 'function') {
-          window.NexusGraph.filterNodes('');
+        if (window.JambuGraph && typeof window.JambuGraph.filterNodes === 'function') {
+          window.JambuGraph.filterNodes('');
         }
       }
 
       // 2. Fecha painel lateral de estrela de forma limpa (sem disparar recursão)
       closeGraphNodePanel(false);
 
-      // 3. Reseta seleção no NexusGraph se ativo (centraliza suavemente com enquadramento perfeito)
-      if (window.NexusGraph && typeof window.NexusGraph.clearFocus === 'function') {
-        window.NexusGraph.clearFocus();
+      // 3. Reseta seleção no JambuGraph se ativo (centraliza suavemente com enquadramento perfeito)
+      if (window.JambuGraph && typeof window.JambuGraph.clearFocus === 'function') {
+        window.JambuGraph.clearFocus();
       } else {
         const g = graph3DInstance;
         if (g && typeof g.cameraPosition === 'function') {
@@ -1360,7 +1360,7 @@
     window.centerGraphView = centerGraphView;
 
     function zoomGraph(factor) {
-      const g = (window.NexusGraph && typeof window.NexusGraph.getInstance === 'function' && window.NexusGraph.getInstance()) || graph3DInstance;
+      const g = (window.JambuGraph && typeof window.JambuGraph.getInstance === 'function' && window.JambuGraph.getInstance()) || graph3DInstance;
       if (!g) return;
       const current = g.cameraPosition();
       g.cameraPosition({
@@ -1402,8 +1402,8 @@
       }
       updateGraphFullscreenIcon(isFs);
       setTimeout(() => {
-        if (window.NexusGraph && typeof window.NexusGraph.resize === 'function') {
-          window.NexusGraph.resize();
+        if (window.JambuGraph && typeof window.JambuGraph.resize === 'function') {
+          window.JambuGraph.resize();
         }
       }, 100);
     }
@@ -1444,8 +1444,8 @@
 
     function toggleGraphPhysics() {
       let isRotating = false;
-      if (window.NexusGraph && typeof window.NexusGraph.togglePhysics === 'function') {
-        isRotating = window.NexusGraph.togglePhysics();
+      if (window.JambuGraph && typeof window.JambuGraph.togglePhysics === 'function') {
+        isRotating = window.JambuGraph.togglePhysics();
       } else if (graph3DInstance) {
         isAutoRotating = !isAutoRotating;
         const c = graph3DInstance.controls ? graph3DInstance.controls() : null;
@@ -1489,7 +1489,7 @@
 
       // Atualiza o HUD flutuante com o primeiro nó da categoria selecionada
       setTimeout(() => {
-        let list = (window.NexusGraph && typeof window.NexusGraph.getNodes === 'function' && window.NexusGraph.getNodes()) || (graphData && graphData.nodes) || [];
+        let list = (window.JambuGraph && typeof window.JambuGraph.getNodes === 'function' && window.JambuGraph.getNodes()) || (graphData && graphData.nodes) || [];
         let filtered = list;
         if (group === 'agent') {
           filtered = list.filter(n => n.type === 'agent' || n.group === 'core' || n.group === 'squad' || n.group === 'egm' || n.id === 'lucy-core' || n.isAgent === true);
@@ -1501,11 +1501,11 @@
         }
       }, 50);
 
-      if (window.NexusGraph && typeof window.NexusGraph.setCategoryFilter === 'function') {
-        window.NexusGraph.setCategoryFilter(group);
+      if (window.JambuGraph && typeof window.JambuGraph.setCategoryFilter === 'function') {
+        window.JambuGraph.setCategoryFilter(group);
         return;
-      } else if (window.NexusGraph && group === 'all') {
-        window.NexusGraph.clearFocus();
+      } else if (window.JambuGraph && group === 'all') {
+        window.JambuGraph.clearFocus();
         return;
       }
 
@@ -1521,8 +1521,8 @@
       graphSearchTerm = query;
 
       // 1. Destaque estelar imediato no ForceGraph3D (filtro em tempo real sem atraso)
-      if (window.NexusGraph && typeof window.NexusGraph.highlightSearch === 'function') {
-        window.NexusGraph.highlightSearch(query);
+      if (window.JambuGraph && typeof window.JambuGraph.highlightSearch === 'function') {
+        window.JambuGraph.highlightSearch(query);
       }
 
       if (searchDebounceTimer) {
@@ -1532,8 +1532,8 @@
       // 2. Temporizador (debounce) para movimento suave da câmera e abertura do painel com abas detalhadas
       searchDebounceTimer = setTimeout(() => {
         if (!query) {
-          if (window.NexusGraph && typeof window.NexusGraph.clearFocus === 'function') {
-            window.NexusGraph.clearFocus();
+          if (window.JambuGraph && typeof window.JambuGraph.clearFocus === 'function') {
+            window.JambuGraph.clearFocus();
           }
           if (typeof closeGraphNodePanel === 'function') {
             closeGraphNodePanel();
@@ -1541,17 +1541,17 @@
           return;
         }
 
-        if (window.NexusGraph && typeof window.NexusGraph.getNodes === 'function') {
-          const liveNodes = window.NexusGraph.getNodes();
+        if (window.JambuGraph && typeof window.JambuGraph.getNodes === 'function') {
+          const liveNodes = window.JambuGraph.getNodes();
           // Prioridade: ID exato -> Início do nome/ID -> Substring em nome/ID/papel
           const match = liveNodes.find(n => n.id.toLowerCase() === query) ||
                         liveNodes.find(n => (n.name && n.name.toLowerCase().startsWith(query)) || n.id.toLowerCase().startsWith(query)) ||
                         liveNodes.find(n => (n.name && n.name.toLowerCase().includes(query)) || n.id.toLowerCase().includes(query) || (n.roleTitle && n.roleTitle.toLowerCase().includes(query)));
 
           if (match) {
-            window.NexusGraph.focusNode(match);
-            if (typeof window.NexusGraph.pulseNode === 'function') {
-              window.NexusGraph.pulseNode(match);
+            window.JambuGraph.focusNode(match);
+            if (typeof window.JambuGraph.pulseNode === 'function') {
+              window.JambuGraph.pulseNode(match);
             }
             if (typeof openGraphDrawer === 'function') {
               openGraphDrawer(match);
@@ -1583,7 +1583,7 @@
     function reloadGraph() {
       graphData = null;
       if (graph3DInstance) {
-        const container = document.getElementById('nexus-3d-graph');
+        const container = document.getElementById('jambu-3d-graph');
         if (container) container.innerHTML = '';
         graph3DInstance = null;
       }
@@ -1626,7 +1626,7 @@
       const rateEl = document.getElementById('gnp-stream-rate');
       if (rateEl) rateEl.innerText = `${node.rps || 35} req/s`;
       
-      appendGraphLog(`[Nexus Engine] Conectado ao stream de ${uri}`, '#70d6ff');
+      appendGraphLog(`[Jambu Engine] Conectado ao stream de ${uri}`, '#70d6ff');
       appendGraphLog(`[CANAL SEGURO] Taxa: ${node.rps || 35} req/s`, '#06d6a0');
 
       const mockEvents = isAgent ? [
@@ -1657,7 +1657,7 @@
     }
 
     window.sendContainerAction = async function(action) {
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         openAuthModal('Acesso restrito: autentique-se com a Senha Mestra para gerenciar, reiniciar ou parar serviços do cluster.');
         return;
       }
@@ -1666,7 +1666,7 @@
       const actionLabel = action === 'restart' ? 'Reiniciar' : 'Parar';
       const isDanger = action === 'stop';
 
-      const confirmed = await NexusModal.confirm(
+      const confirmed = await JambuModal.confirm(
         `Confirmar ${actionLabel} de Serviço`,
         isDanger
           ? `Atenção: Tens certeza de que desejas PARAR o serviço "${targetName}" (${selectedGraphNode.id})? Essa ação interromperá as operações desse nó no cluster Docker Swarm.`
@@ -1684,11 +1684,11 @@
         const line = document.createElement('div');
         line.style.color = action === 'restart' ? '#ffd166' : '#ef476f';
         line.style.fontWeight = 'bold';
-        line.textContent = `[Nexus Core] >> Enviando comando '${actionLabel.toUpperCase()}' para ${targetName}...`;
+        line.textContent = `[Jambu Core] >> Enviando comando '${actionLabel.toUpperCase()}' para ${targetName}...`;
         logsView.appendChild(line);
         logsView.scrollTop = logsView.scrollHeight;
       }
-      NexusModal.alert('Comando Operacional Enviado', `Comando '${actionLabel}' enviado com sucesso para ${targetName} (${selectedGraphNode.id}).`, 'success');
+      JambuModal.alert('Comando Operacional Enviado', `Comando '${actionLabel}' enviado com sucesso para ${targetName} (${selectedGraphNode.id}).`, 'success');
     };
 
     let graphPanelTimer = null;
@@ -1711,8 +1711,8 @@
       } else if (idleSummary) {
         idleSummary.classList.remove('lg:hidden');
       }
-      if (triggerClearFocus && window.NexusGraph && typeof window.NexusGraph.clearFocus === 'function') {
-        window.NexusGraph.clearFocus();
+      if (triggerClearFocus && window.JambuGraph && typeof window.JambuGraph.clearFocus === 'function') {
+        window.JambuGraph.clearFocus();
       }
     }
     window.closeGraphNodePanel = closeGraphNodePanel;
@@ -1946,7 +1946,7 @@
         cpu: '0.6%', cpu_pct: 10, mem: '84.2 MB', mem_pct: 45, port: 'Porta 5678 / HTTP', rps: '19 req/s', image: 'n8nio/n8n:latest (Docker Swarm)'
       },
       'jambu-mcp': {
-        name: 'Nexus MCP Server',
+        name: 'Jambu MCP Server',
         current_task: 'Disponibilizando 18 ferramentas de alta velocidade em Go nativo (<0.1ms) para o Claude e o Lucy orquestrarem backups, memórias e ADRs.',
         full_desc: 'Servidor MCP de alto desempenho construído em Go puro. Permite que os agentes de IA acessem memórias persistentes, status de infraestrutura e backups sem overhead.',
         stack: ['Go 1.22+', 'Model Context Protocol (MCP)', 'Stdio JSON-RPC', 'Sub-milissegundo'],
@@ -1954,7 +1954,7 @@
         cpu: '0.1%', cpu_pct: 2, mem: '8.6 MB', mem_pct: 11, port: 'Stdio / JSON-RPC', rps: '55 req/s', image: 'jambu-mcp:latest (Go Nativo)'
       },
       'jambu-console': {
-        name: 'Nexus Console',
+        name: 'Jambu Core Console',
         current_task: 'Renderizando topologia neural cósmica 3D em Three.js a 60 FPS, transmitindo streams de telemetria ao vivo e terminal web interativo.',
         full_desc: 'Painel de controle unificado e observabilidade do Jambu Core. Oferece visualização sináptica espacial, monitoramento em tempo real e governança do cluster.',
         stack: ['Three.js WebGL', 'Nginx Alpine', 'Tailwind CSS', 'Docker Swarm', 'Observabilidade 3D'],
@@ -2029,7 +2029,7 @@
 
       const emoji = getNodeEmoji(node.id);
       const name = getNodeDisplayName(node);
-      const color = (window.NexusTopology && window.NexusTopology.NODE_COLORS && window.NexusTopology.NODE_COLORS[node.id]) || node.color || '#38bdf8';
+      const color = (window.JambuTopology && window.JambuTopology.NODE_COLORS && window.JambuTopology.NODE_COLORS[node.id]) || node.color || '#38bdf8';
 
       if (nameEl) nameEl.textContent = name;
       if (iconEl) iconEl.textContent = emoji;
@@ -2043,7 +2043,7 @@
       }
 
       if (idxEl) {
-        let list = (window.NexusGraph && typeof window.NexusGraph.getNodes === 'function' && window.NexusGraph.getNodes()) || (graphData && graphData.nodes) || [];
+        let list = (window.JambuGraph && typeof window.JambuGraph.getNodes === 'function' && window.JambuGraph.getNodes()) || (graphData && graphData.nodes) || [];
         const currentFilter = graphFilter || 'all';
         let filtered = list;
         if (currentFilter === 'agent') {
@@ -2065,7 +2065,7 @@
     function openCurrentSelectedDrawer() {
       let node = selectedGraphNode;
       if (!node) {
-        const list = (window.NexusGraph && typeof window.NexusGraph.getNodes === 'function' && window.NexusGraph.getNodes()) || (graphData && graphData.nodes) || [];
+        const list = (window.JambuGraph && typeof window.JambuGraph.getNodes === 'function' && window.JambuGraph.getNodes()) || (graphData && graphData.nodes) || [];
         node = list[0];
       }
       if (node) openGraphDrawer(node);
@@ -2075,8 +2075,8 @@
     function selectAstroById(nodeId, openDrawer = true) {
       if (!nodeId) return;
       let targetNode = null;
-      if (window.NexusGraph && typeof window.NexusGraph.getNodes === 'function') {
-        const live = window.NexusGraph.getNodes();
+      if (window.JambuGraph && typeof window.JambuGraph.getNodes === 'function') {
+        const live = window.JambuGraph.getNodes();
         targetNode = live.find(n => n.id === nodeId);
       }
       if (!targetNode && graphData && graphData.nodes) {
@@ -2088,10 +2088,10 @@
       updateFloatingAstroHUD(targetNode);
 
       // 1. Foca no nó e dispara pulso na cena 3D
-      if (window.NexusGraph && typeof window.NexusGraph.focusNode === 'function') {
-        window.NexusGraph.focusNode(targetNode);
-        if (typeof window.NexusGraph.pulseNode === 'function') {
-          window.NexusGraph.pulseNode(targetNode);
+      if (window.JambuGraph && typeof window.JambuGraph.focusNode === 'function') {
+        window.JambuGraph.focusNode(targetNode);
+        if (typeof window.JambuGraph.pulseNode === 'function') {
+          window.JambuGraph.pulseNode(targetNode);
         }
       } else if (typeof focusOnNode === 'function') {
         focusOnNode(targetNode);
@@ -2106,8 +2106,8 @@
 
     function navigateGraphNode(direction) {
       let list = [];
-      if (window.NexusGraph && typeof window.NexusGraph.getNodes === 'function') {
-        list = window.NexusGraph.getNodes();
+      if (window.JambuGraph && typeof window.JambuGraph.getNodes === 'function') {
+        list = window.JambuGraph.getNodes();
       }
       if ((!list || list.length === 0) && graphData && graphData.nodes) {
         list = graphData.nodes;
@@ -2137,10 +2137,10 @@
         selectedGraphNode = target;
         updateFloatingAstroHUD(target, idx, filtered.length);
 
-        if (window.NexusGraph && typeof window.NexusGraph.focusNode === 'function') {
-          window.NexusGraph.focusNode(target, false);
-          if (typeof window.NexusGraph.pulseNode === 'function') {
-            window.NexusGraph.pulseNode(target);
+        if (window.JambuGraph && typeof window.JambuGraph.focusNode === 'function') {
+          window.JambuGraph.focusNode(target, false);
+          if (typeof window.JambuGraph.pulseNode === 'function') {
+            window.JambuGraph.pulseNode(target);
           }
         } else if (typeof focusOnNode === 'function') {
           focusOnNode(target, false);
@@ -2167,7 +2167,7 @@
       const taskFooter = document.getElementById('gnp-task-details-footer');
       const taskOpenBtn = document.getElementById('gnp-btn-open-task-modal');
       if (taskFooter) {
-        if (isMemory && !isProject && node.taskId && window.nexusIsAuthenticated) {
+        if (isMemory && !isProject && node.taskId && window.jambuIsAuthenticated) {
           taskFooter.classList.remove('hidden');
           if (taskOpenBtn) {
             taskOpenBtn.onclick = () => {
@@ -2237,12 +2237,12 @@
         }
       }
 
-      const nodeColor = (window.NexusTopology && window.NexusTopology.NODE_COLORS && window.NexusTopology.NODE_COLORS[node.id]) || node.color || '#38bdf8';
+      const nodeColor = (window.JambuTopology && window.JambuTopology.NODE_COLORS && window.JambuTopology.NODE_COLORS[node.id]) || node.color || '#38bdf8';
 
       // Mapeamento de Ícone específico por nó / especialidade
       const iconMap = {
         'lucy': 'brain',
-        'nexus-core': 'brain',
+        'jambu-core': 'brain',
         'backend': 'code',
         'frontend': 'layout',
         'sysops': 'terminal',
@@ -2366,7 +2366,7 @@
             pConns.innerHTML = '<span class="text-[10px] text-slate-500 font-mono">Nó primário com links orbitais integrados.</span>';
           } else {
             pConns.innerHTML = cleanNeighbors.slice(0, 10).map(nb => {
-              const nbColor = (window.NexusTopology && window.NexusTopology.NODE_COLORS && window.NexusTopology.NODE_COLORS[nb.id]) || '#00f5d4';
+              const nbColor = (window.JambuTopology && window.JambuTopology.NODE_COLORS && window.JambuTopology.NODE_COLORS[nb.id]) || '#00f5d4';
               return `
                 <button onclick="focusNeighborNode('${nb.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700/80 hover:border-cyan-500/60 text-[10px] font-mono text-slate-200 hover:text-white transition cursor-pointer shadow-sm group" title="Navegar e pulsar ${nb.name}">
                   <span class="w-2 h-2 rounded-full shrink-0 group-hover:scale-125 transition-transform shadow-sm" style="background-color: ${nbColor}; box-shadow: 0 0 6px ${nbColor};"></span>
@@ -2409,15 +2409,15 @@
       const q = String(idOrName).toLowerCase().trim();
       let match = null;
 
-      if (window.NexusGraph && typeof window.NexusGraph.getNodes === 'function') {
-        const liveNodes = window.NexusGraph.getNodes();
+      if (window.JambuGraph && typeof window.JambuGraph.getNodes === 'function') {
+        const liveNodes = window.JambuGraph.getNodes();
         match = liveNodes.find(n => n.id.toLowerCase() === q) ||
                 liveNodes.find(n => n.name && n.name.toLowerCase() === q) ||
                 liveNodes.find(n => n.id.toLowerCase().includes(q)) ||
                 liveNodes.find(n => n.name && n.name.toLowerCase().includes(q));
       }
       if (!match) {
-        const allNodes = (window.graphData && window.graphData.nodes) || (window.NexusTopology && window.NexusTopology.INITIAL_NODES) || [];
+        const allNodes = (window.graphData && window.graphData.nodes) || (window.JambuTopology && window.JambuTopology.INITIAL_NODES) || [];
         match = allNodes.find(n => n.id.toLowerCase() === q) ||
                 allNodes.find(n => n.name && n.name.toLowerCase() === q) ||
                 allNodes.find(n => n.id.toLowerCase().includes(q)) ||
@@ -2426,15 +2426,15 @@
 
       if (match) {
         // 1. Enquadra e move a câmera 3D para o nó selecionado
-        if (window.NexusGraph && typeof window.NexusGraph.focusNode === 'function') {
-          window.NexusGraph.focusNode(match);
+        if (window.JambuGraph && typeof window.JambuGraph.focusNode === 'function') {
+          window.JambuGraph.focusNode(match);
         } else if (typeof focusOnNode === 'function') {
           focusOnNode(match);
         }
 
         // 2. Dispara onda de choque luminosa para destacar o nó na galáxia
-        if (window.NexusGraph && typeof window.NexusGraph.pulseNode === 'function') {
-          window.NexusGraph.pulseNode(match);
+        if (window.JambuGraph && typeof window.JambuGraph.pulseNode === 'function') {
+          window.JambuGraph.pulseNode(match);
         }
 
         // 3. Atualiza o painel lateral instantaneamente com a atividade e recursos do nó vizinho (preservando a aba atual)

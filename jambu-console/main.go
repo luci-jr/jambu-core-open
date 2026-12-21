@@ -22,7 +22,7 @@ import (
 	"github.com/luci-jr/jambu-console/internal/updater"
 )
 
-var ConsoleVersion = "3.3.0"
+var ConsoleVersion = "3.4.0"
 
 //go:embed web/*
 var webFS embed.FS
@@ -144,8 +144,8 @@ func nomeAdmin() string {
 }
 
 func main() {
-	nexusDir := determineJambuDir()
-	syncer := sync.NewSyncer(nexusDir)
+	jambuDir := determineJambuDir()
+	syncer := sync.NewSyncer(jambuDir)
 	port := os.Getenv("CONSOLE_PORT")
 	if port == "" {
 		port = os.Getenv("PORT")
@@ -156,7 +156,7 @@ func main() {
 
 	var senhaGerada string
 	var errAuth error
-	authMgr, senhaGerada, errAuth = auth.New(nexusDir)
+	authMgr, senhaGerada, errAuth = auth.New(jambuDir)
 	if errAuth != nil {
 		log.Fatalf("Falha ao inicializar a autenticação: %v", errAuth)
 	}
@@ -169,7 +169,7 @@ func main() {
 	}
 
 	log.Printf("🌌 [JAMBU CORE CONSOLE] Inicializando servidor web em Go...")
-	log.Printf("📂 [JAMBU CORE DIR] Diretório de governança: %s", nexusDir)
+	log.Printf("📂 [JAMBU CORE DIR] Diretório de governança: %s", jambuDir)
 
 	mux := http.NewServeMux()
 
@@ -201,14 +201,14 @@ func main() {
 
 	// API: Status do Sistema e Squad
 	mux.HandleFunc("GET /api/status", authMiddleware(func(w http.ResponseWriter, r *http.Request) {
-		status := parser.GetSystemStatus(nexusDir)
+		status := parser.GetSystemStatus(jambuDir)
 		status.ConsoleVersion = ConsoleVersion
 		jsonResponse(w, status, http.StatusOK)
 	}))
 
 	// API: Tarefas (todo.md)
 	mux.HandleFunc("GET /api/tasks", requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		tasks, err := parser.ParseTasks(nexusDir)
+		tasks, err := parser.ParseTasks(jambuDir)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": fmt.Sprintf("Erro ao ler tarefas: %v", err)}, http.StatusInternalServerError)
 			return
@@ -218,7 +218,7 @@ func main() {
 
 	// API: Lições Aprendidas (lessons.md)
 	mux.HandleFunc("GET /api/lessons", authMiddleware(func(w http.ResponseWriter, r *http.Request) {
-		lessons, err := parser.ParseLessons(nexusDir)
+		lessons, err := parser.ParseLessons(jambuDir)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": fmt.Sprintf("Erro ao ler lições: %v", err)}, http.StatusInternalServerError)
 			return
@@ -228,7 +228,7 @@ func main() {
 
 	// API: Listar ADRs
 	mux.HandleFunc("GET /api/adrs", authMiddleware(func(w http.ResponseWriter, r *http.Request) {
-		adrs, err := parser.ListADRs(nexusDir)
+		adrs, err := parser.ListADRs(jambuDir)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": fmt.Sprintf("Erro ao listar ADRs: %v", err)}, http.StatusInternalServerError)
 			return
@@ -239,7 +239,7 @@ func main() {
 	// API: Conteúdo de ADR específico
 	mux.HandleFunc("GET /api/adrs/{filename}", authMiddleware(func(w http.ResponseWriter, r *http.Request) {
 		filename := r.PathValue("filename")
-		content, err := parser.GetADRContent(nexusDir, filename)
+		content, err := parser.GetADRContent(jambuDir, filename)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": "ADR não encontrado"}, http.StatusNotFound)
 			return
@@ -252,7 +252,7 @@ func main() {
 
 	// API: Grafo Neural do Lucy (Nós e Sinapses do Orquestrador)
 	mux.HandleFunc("GET /api/graph", authMiddleware(func(w http.ResponseWriter, r *http.Request) {
-		graph, err := parser.BuildGraphData(nexusDir)
+		graph, err := parser.BuildGraphData(jambuDir)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": fmt.Sprintf("Erro ao gerar grafo: %v", err)}, http.StatusInternalServerError)
 			return
@@ -260,12 +260,47 @@ func main() {
 		jsonResponse(w, graph, http.StatusOK)
 	}))
 	mux.HandleFunc("GET /api/grafo", authMiddleware(func(w http.ResponseWriter, r *http.Request) {
-		graph, err := parser.BuildGraphData(nexusDir)
+		graph, err := parser.BuildGraphData(jambuDir)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": fmt.Sprintf("Erro ao gerar grafo: %v", err)}, http.StatusInternalServerError)
 			return
 		}
 		jsonResponse(w, graph, http.StatusOK)
+	}))
+
+	// API: Memória Bi-Temporal e Fila de Conflitos (ADR 0011)
+	mux.HandleFunc("GET /api/facts", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		q := r.URL.Query()
+		facts, err := parser.ListFacts(jambuDir, q.Get("subject"), q.Get("predicate"), q.Get("as_of"), q.Get("status"))
+		if err != nil {
+			jsonResponse(w, map[string]interface{}{"ok": false, "error": err.Error()}, http.StatusBadRequest)
+			return
+		}
+		jsonResponse(w, map[string]interface{}{"ok": true, "facts": facts}, http.StatusOK)
+	}))
+	mux.HandleFunc("GET /api/facts/conflicts", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		conflicts, err := parser.ListFactConflicts(jambuDir)
+		if err != nil {
+			jsonResponse(w, map[string]interface{}{"ok": false, "error": err.Error()}, http.StatusInternalServerError)
+			return
+		}
+		jsonResponse(w, map[string]interface{}{"ok": true, "conflicts": conflicts}, http.StatusOK)
+	}))
+	mux.HandleFunc("POST /api/facts/resolve", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		var payload struct {
+			ID   string `json:"id"`
+			Acao string `json:"acao"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			jsonResponse(w, map[string]interface{}{"ok": false, "error": "JSON inválido"}, http.StatusBadRequest)
+			return
+		}
+		msg, err := parser.ResolveFactConflict(jambuDir, payload.ID, payload.Acao, nomeAdmin())
+		if err != nil {
+			jsonResponse(w, map[string]interface{}{"ok": false, "error": err.Error()}, http.StatusBadRequest)
+			return
+		}
+		jsonResponse(w, map[string]interface{}{"ok": true, "message": msg}, http.StatusOK)
 	}))
 
 	// 🔐 Módulo 0: Autenticação & Sessão do Console
@@ -433,14 +468,14 @@ func main() {
 		jsonResponse(w, map[string]interface{}{"ok": true, "token": sessao, "message": "Senha mestra alterada com sucesso!"}, http.StatusOK)
 	}))
 
-	// API: Leitura Segura de Documento Markdown do Nexus (Restrito)
+	// API: Leitura Segura de Documento Markdown do Jambu (Restrito)
 	mux.HandleFunc("GET /api/file", requireAuth(func(w http.ResponseWriter, r *http.Request) {
 		relPath := r.URL.Query().Get("path")
 		if relPath == "" {
 			jsonResponse(w, map[string]string{"error": "Parâmetro path obrigatório"}, http.StatusBadRequest)
 			return
 		}
-		content, err := parser.GetFileContent(nexusDir, relPath)
+		content, err := parser.GetFileContent(jambuDir, relPath)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": fmt.Sprintf("Erro ao ler arquivo: %v", err)}, http.StatusNotFound)
 			return
@@ -453,7 +488,7 @@ func main() {
 
 	// 🧠 Módulo Segundo Cérebro (Vault): Árvore de Arquivos (Restrito)
 	mux.HandleFunc("GET /api/tree", requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		tree, err := parser.BuildVaultTree(nexusDir)
+		tree, err := parser.BuildVaultTree(jambuDir)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
@@ -475,7 +510,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "Parâmetro path obrigatório"}, http.StatusBadRequest)
 			return
 		}
-		if err := parser.SaveFileContent(nexusDir, payload.Path, payload.Content); err != nil {
+		if err := parser.SaveFileContent(jambuDir, payload.Path, payload.Content); err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
 		}
@@ -497,7 +532,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "Nome/caminho do arquivo obrigatório"}, http.StatusBadRequest)
 			return
 		}
-		if err := parser.CreateNewNote(nexusDir, payload.Path, payload.Content); err != nil {
+		if err := parser.CreateNewNote(jambuDir, payload.Path, payload.Content); err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
 			return
 		}
@@ -518,7 +553,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "Parâmetro path obrigatório"}, http.StatusBadRequest)
 			return
 		}
-		trashRelPath, err := parser.DeleteFileSecurely(nexusDir, payload.Path)
+		trashRelPath, err := parser.DeleteFileSecurely(jambuDir, payload.Path)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
 			return
@@ -545,7 +580,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "ID da tarefa obrigatório"}, http.StatusBadRequest)
 			return
 		}
-		completed, err := parser.ToggleTask(nexusDir, payload.ID)
+		completed, err := parser.ToggleTask(jambuDir, payload.ID)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
@@ -579,7 +614,7 @@ func main() {
 			Context:     payload.Context,
 			Responsible: payload.Responsible,
 		}
-		created, err := parser.CreateTask(nexusDir, item, payload.Section)
+		created, err := parser.CreateTask(jambuDir, item, payload.Section)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
 			return
@@ -602,7 +637,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "ID e Section são obrigatórios"}, http.StatusBadRequest)
 			return
 		}
-		if err := parser.MoveTask(nexusDir, payload.ID, payload.Section); err != nil {
+		if err := parser.MoveTask(jambuDir, payload.ID, payload.Section); err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
 			return
 		}
@@ -632,7 +667,7 @@ func main() {
 			if mID == "" || mSec == "" {
 				continue
 			}
-			if err := parser.MoveTask(nexusDir, mID, mSec); err != nil {
+			if err := parser.MoveTask(jambuDir, mID, mSec); err != nil {
 				jsonResponse(w, map[string]string{"error": fmt.Sprintf("Erro ao mover tarefa %s: %v", mID, err)}, http.StatusBadRequest)
 				return
 			}
@@ -670,7 +705,7 @@ func main() {
 			Context:     payload.Context,
 			Responsible: payload.Responsible,
 		}
-		if err := parser.UpdateTask(nexusDir, item, payload.Section); err != nil {
+		if err := parser.UpdateTask(jambuDir, item, payload.Section); err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
 			return
 		}
@@ -693,7 +728,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "ID da tarefa obrigatório"}, http.StatusBadRequest)
 			return
 		}
-		if err := parser.DeleteTask(nexusDir, taskID); err != nil {
+		if err := parser.DeleteTask(jambuDir, taskID); err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
 			return
 		}
@@ -703,7 +738,7 @@ func main() {
 
 	// 🗂️ Integração Trello: Status e Sincronização de Projeto
 	mux.HandleFunc("GET /api/trello/status", requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		cfg := trello.LoadConfig(nexusDir)
+		cfg := trello.LoadConfig(jambuDir)
 		jsonResponse(w, map[string]interface{}{
 			"configured": cfg.IsConfigured(),
 			"board_id":   cfg.BoardID,
@@ -715,7 +750,7 @@ func main() {
 			Project string `json:"project"`
 		}
 		_ = json.NewDecoder(r.Body).Decode(&payload)
-		res, err := trello.SyncProjectToTrello(nexusDir, payload.Project)
+		res, err := trello.SyncProjectToTrello(jambuDir, payload.Project)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
 			return
@@ -724,7 +759,7 @@ func main() {
 	}))
 
 	// 📎 Servidor de Anexos do Kanban (Modo Detalhes do Card)
-	tasksAttDir := filepath.Join(nexusDir, "tasks", "attachments")
+	tasksAttDir := filepath.Join(jambuDir, "tasks", "attachments")
 	_ = os.MkdirAll(tasksAttDir, 0755)
 	mux.Handle("GET /tasks/attachments/", requireAuthHandler(http.StripPrefix("/tasks/attachments/", http.FileServer(http.Dir(tasksAttDir)))))
 
@@ -735,7 +770,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "ID da tarefa obrigatório"}, http.StatusBadRequest)
 			return
 		}
-		details, err := parser.GetTaskDetails(nexusDir, taskID)
+		details, err := parser.GetTaskDetails(jambuDir, taskID)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
@@ -750,7 +785,7 @@ func main() {
 
 		switch format {
 		case "csv":
-			data, err := parser.ExportTasksCSV(nexusDir)
+			data, err := parser.ExportTasksCSV(jambuDir)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
@@ -759,7 +794,7 @@ func main() {
 			w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"jambu_kanban_%s.csv\"", dateStr))
 			w.Write(data)
 		case "md":
-			data, err := parser.ExportTasksMD(nexusDir)
+			data, err := parser.ExportTasksMD(jambuDir)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
@@ -768,7 +803,7 @@ func main() {
 			w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"jambu_kanban_%s.md\"", dateStr))
 			w.Write(data)
 		case "txt":
-			data, err := parser.ExportTasksTXT(nexusDir)
+			data, err := parser.ExportTasksTXT(jambuDir)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
@@ -777,7 +812,7 @@ func main() {
 			w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=\"jambu_kanban_%s.txt\"", dateStr))
 			w.Write(data)
 		default: // "json"
-			data, err := parser.ExportTasksJSON(nexusDir)
+			data, err := parser.ExportTasksJSON(jambuDir)
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
 				return
@@ -799,7 +834,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "ID da tarefa é obrigatório"}, http.StatusBadRequest)
 			return
 		}
-		if err := parser.SaveTaskDetails(nexusDir, &payload); err != nil {
+		if err := parser.SaveTaskDetails(jambuDir, &payload); err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
 		}
@@ -823,7 +858,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "ID e texto do comentário são obrigatórios"}, http.StatusBadRequest)
 			return
 		}
-		comment, err := parser.AddComment(nexusDir, payload.ID, payload.Author, payload.Avatar, payload.Text)
+		comment, err := parser.AddComment(jambuDir, payload.ID, payload.Author, payload.Avatar, payload.Text)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
@@ -840,7 +875,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "ID e comment_id são obrigatórios"}, http.StatusBadRequest)
 			return
 		}
-		if err := parser.DeleteComment(nexusDir, taskID, commentID); err != nil {
+		if err := parser.DeleteComment(jambuDir, taskID, commentID); err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
 		}
@@ -863,7 +898,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "ID e URL do link são obrigatórios"}, http.StatusBadRequest)
 			return
 		}
-		link, err := parser.AddLink(nexusDir, payload.ID, payload.Title, payload.URL)
+		link, err := parser.AddLink(jambuDir, payload.ID, payload.Title, payload.URL)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
@@ -880,7 +915,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "ID e link_id são obrigatórios"}, http.StatusBadRequest)
 			return
 		}
-		if err := parser.DeleteLink(nexusDir, taskID, linkID); err != nil {
+		if err := parser.DeleteLink(jambuDir, taskID, linkID); err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
 		}
@@ -906,7 +941,7 @@ func main() {
 		}
 		defer file.Close()
 
-		attDir := parser.GetTaskAttachmentsDir(nexusDir, taskID)
+		attDir := parser.GetTaskAttachmentsDir(jambuDir, taskID)
 		cleanFileName := filepath.Base(header.Filename)
 		dstPath := filepath.Join(attDir, cleanFileName)
 		dst, err := os.Create(dstPath)
@@ -929,7 +964,7 @@ func main() {
 		relPath := filepath.ToSlash(filepath.Join("tasks", "attachments", taskID, cleanFileName))
 		mimeType := header.Header.Get("Content-Type")
 
-		att, err := parser.AddAttachment(nexusDir, taskID, cleanFileName, relPath, sizeStr, mimeType)
+		att, err := parser.AddAttachment(jambuDir, taskID, cleanFileName, relPath, sizeStr, mimeType)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
@@ -946,7 +981,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "ID e attachment_id são obrigatórios"}, http.StatusBadRequest)
 			return
 		}
-		if err := parser.DeleteAttachment(nexusDir, taskID, attID); err != nil {
+		if err := parser.DeleteAttachment(jambuDir, taskID, attID); err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
 		}
@@ -961,7 +996,7 @@ func main() {
 			jsonResponse(w, []parser.SearchResult{}, http.StatusOK)
 			return
 		}
-		results, err := parser.SearchVault(nexusDir, query)
+		results, err := parser.SearchVault(jambuDir, query)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusInternalServerError)
 			return
@@ -970,7 +1005,7 @@ func main() {
 	}))
 
 	// 📱 Módulo 1: Ponte de Execução Headless WhatsApp ↔ Motor de IA
-	bridgeHandler := bridge.NewBridge(nexusDir)
+	bridgeHandler := bridge.NewBridge(jambuDir)
 	mux.HandleFunc("POST /api/ponte/whatsapp", bridgeHandler.HandleWhatsApp)
 	mux.HandleFunc("POST /api/ponte/whatsapp/send-real", requireAuth(bridgeHandler.HandleSendReal))
 	mux.HandleFunc("POST /api/ponte/whatsapp/ask-and-send", requireAuth(bridgeHandler.HandleAskAndSend))
@@ -979,7 +1014,7 @@ func main() {
 	mux.HandleFunc("GET /api/ponte/sessions", requireAuth(bridgeHandler.HandleSessions))
 
 	// 💻 Módulo 2: Terminal Web Interativo (PTY + WebSocket) e Túnel Reverso PC Local
-	termHandler := terminal.NewHandler(nexusDir, authMgr.Authorized)
+	termHandler := terminal.NewHandler(jambuDir, authMgr.Authorized)
 	mux.HandleFunc("GET /ws/terminal", termHandler.HandleWebSocket)
 	mux.HandleFunc("GET /ws/tunnel/agent", termHandler.HandleAgentTunnel)
 	mux.HandleFunc("GET /api/terminal/status", requireAuth(func(w http.ResponseWriter, r *http.Request) {
@@ -1007,7 +1042,7 @@ func main() {
 
 		homeDir, err := os.UserHomeDir()
 		if err != nil || homeDir == "" {
-			homeDir = nexusDir
+			homeDir = jambuDir
 		}
 		uploadDir := filepath.Join(homeDir, "Downloads")
 		_ = os.MkdirAll(uploadDir, 0755)
@@ -1040,19 +1075,19 @@ func main() {
 	}))
 
 	// 🎬 Módulo 3: Servidor de Conteúdos Estáticos (Vídeos, Carrosséis e Thumbnails)
-	conteudoDir := filepath.Join(nexusDir, "conteudo")
+	conteudoDir := filepath.Join(jambuDir, "conteudo")
 	_ = os.MkdirAll(conteudoDir, 0755)
 	mux.Handle("GET /conteudo/", requireAuthHandler(http.StripPrefix("/conteudo/", http.FileServer(http.Dir(conteudoDir)))))
 
 	// 🎬 API: Listar Conteúdos Gerados
 	mux.HandleFunc("GET /api/conteudo", requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		conteudos := parser.ListConteudos(nexusDir)
+		conteudos := parser.ListConteudos(jambuDir)
 		jsonResponse(w, conteudos, http.StatusOK)
 	}))
 
 	// 💡 API: Pautas de Conteúdo geradas automaticamente do Jambu Vault (Restrito)
 	mux.HandleFunc("GET /api/conteudo/pautas", requireAuth(func(w http.ResponseWriter, r *http.Request) {
-		pautas := parser.SuggestPautasFromVault(nexusDir)
+		pautas := parser.SuggestPautasFromVault(jambuDir)
 		jsonResponse(w, map[string]interface{}{
 			"pautas": pautas,
 			"total":  len(pautas),
@@ -1073,7 +1108,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "Parâmetros 'tipo' e 'slug' são obrigatórios"}, http.StatusBadRequest)
 			return
 		}
-		trashPath, err := parser.DeleteConteudoItem(nexusDir, payload.Tipo, payload.Slug)
+		trashPath, err := parser.DeleteConteudoItem(jambuDir, payload.Tipo, payload.Slug)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
 			return
@@ -1093,7 +1128,7 @@ func main() {
 			jsonResponse(w, map[string]string{"error": "JSON inválido: " + err.Error()}, http.StatusBadRequest)
 			return
 		}
-		item, err := parser.SaveSiteItem(nexusDir, payload)
+		item, err := parser.SaveSiteItem(jambuDir, payload)
 		if err != nil {
 			jsonResponse(w, map[string]string{"error": err.Error()}, http.StatusBadRequest)
 			return

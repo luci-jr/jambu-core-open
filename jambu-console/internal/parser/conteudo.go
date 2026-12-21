@@ -200,11 +200,11 @@ func scanCategory(baseDir, category, tipo string) []ConteudoItem {
 }
 
 // ListConteudos varre a pasta conteudo/ e agrupa vídeos, carrosséis, thumbnails e sites
-func ListConteudos(nexusDir string) ConteudoList {
-	videos := scanCategory(nexusDir, "videos", "video")
-	carrosseis := scanCategory(nexusDir, "carrosseis", "carrossel")
-	thumbs := scanCategory(nexusDir, "thumbnails", "thumbnail")
-	sites := scanCategory(nexusDir, "sites", "site")
+func ListConteudos(jambuDir string) ConteudoList {
+	videos := scanCategory(jambuDir, "videos", "video")
+	carrosseis := scanCategory(jambuDir, "carrosseis", "carrossel")
+	thumbs := scanCategory(jambuDir, "thumbnails", "thumbnail")
+	sites := scanCategory(jambuDir, "sites", "site")
 
 	return ConteudoList{
 		Videos:     videos,
@@ -216,7 +216,7 @@ func ListConteudos(nexusDir string) ConteudoList {
 }
 
 // SaveSiteItem salva ou atualiza um projeto web com seus metadados e imagem/print
-func SaveSiteItem(nexusDir string, payload SitePayload) (*ConteudoItem, error) {
+func SaveSiteItem(jambuDir string, payload SitePayload) (*ConteudoItem, error) {
 	if strings.TrimSpace(payload.Titulo) == "" {
 		return nil, fmt.Errorf("o título do site/projeto é obrigatório")
 	}
@@ -238,7 +238,7 @@ func SaveSiteItem(nexusDir string, payload SitePayload) (*ConteudoItem, error) {
 		}
 	}
 
-	siteDir := filepath.Join(nexusDir, "conteudo", "sites", slug)
+	siteDir := filepath.Join(jambuDir, "conteudo", "sites", slug)
 	if err := os.MkdirAll(siteDir, 0755); err != nil {
 		return nil, fmt.Errorf("falha ao criar pasta do site: %v", err)
 	}
@@ -337,7 +337,7 @@ func SaveSiteItem(nexusDir string, payload SitePayload) (*ConteudoItem, error) {
 }
 
 // DeleteConteudoItem move com segurança um pacote de mídia (vídeo, carrossel, thumbnail ou site) para a Lixeira (.trash/YYYY-MM-DD/conteudo/...)
-func DeleteConteudoItem(nexusDir, tipo, slug string) (string, error) {
+func DeleteConteudoItem(jambuDir, tipo, slug string) (string, error) {
 	var category string
 	switch tipo {
 	case "video":
@@ -357,7 +357,7 @@ func DeleteConteudoItem(nexusDir, tipo, slug string) (string, error) {
 		return "", fmt.Errorf("nome de slug inválido ou suspeito: '%s'", slug)
 	}
 
-	targetDir := filepath.Join(nexusDir, "conteudo", category, cleanSlug)
+	targetDir := filepath.Join(jambuDir, "conteudo", category, cleanSlug)
 	info, err := os.Stat(targetDir)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -370,7 +370,7 @@ func DeleteConteudoItem(nexusDir, tipo, slug string) (string, error) {
 	}
 
 	// Cria pasta na lixeira diária: .trash/YYYY-MM-DD/conteudo/category
-	todayTrashDir := filepath.Join(nexusDir, ".trash", time.Now().Format("2006-01-02"), "conteudo", category)
+	todayTrashDir := filepath.Join(jambuDir, ".trash", time.Now().Format("2006-01-02"), "conteudo", category)
 	if err := os.MkdirAll(todayTrashDir, 0755); err != nil {
 		return "", fmt.Errorf("falha ao criar pasta de lixeira: %v", err)
 	}
@@ -388,7 +388,7 @@ func DeleteConteudoItem(nexusDir, tipo, slug string) (string, error) {
 		return "removido", nil
 	}
 
-	relTrash, _ := filepath.Rel(nexusDir, destDir)
+	relTrash, _ := filepath.Rel(jambuDir, destDir)
 	return relTrash, nil
 }
 

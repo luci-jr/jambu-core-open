@@ -8,6 +8,7 @@
     let currentTerminalTarget = 'local'; // 'cloud' | 'local' | 'none'
     let isLucyActive = false;
     let isClaudeActive = false;
+    let isOpenCodeActive = false;
     let isAgentPcOnline = false;
     let serverTerminalTitle = 'Terminal Web - Terminal Linux (Ubuntu)';
 
@@ -52,6 +53,8 @@
       const dotLucy = document.getElementById('term-lucy-dot');
       const btnClaude = document.getElementById('btn-term-claude');
       const dotClaude = document.getElementById('term-claude-dot');
+      const btnOpenCode = document.getElementById('btn-term-opencode');
+      const dotOpenCode = document.getElementById('term-opencode-dot');
       const desc = document.getElementById('term-session-desc');
       const badge = document.getElementById('terminal-badge');
 
@@ -67,7 +70,7 @@
 
       const isLocalDev = document.body.classList.contains('local-dev-mode');
 
-      // ☁️ Botão Nó Cloud (Nuvem AWS oculto pois o Nexus opera localmente)
+      // ☁️ Botão Nó Cloud (Nuvem AWS oculto pois o Jambu opera localmente)
       if (btnCloud) {
         btnCloud.style.display = 'none';
         btnCloud.classList.add('hidden');
@@ -116,6 +119,19 @@
           btnClaude.className = CLASS_OFF_SVC;
           dotClaude.className = DOT_OFF;
           dotClaude.title = 'Claude Code Desligado (Clique para Iniciar)';
+        }
+      }
+
+      // </> Botão OpenCode
+      if (btnOpenCode && dotOpenCode) {
+        if (isOpenCodeActive) {
+          btnOpenCode.className = CLASS_ON_SVC;
+          dotOpenCode.className = DOT_ON;
+          dotOpenCode.title = 'OpenCode Ativo no Terminal (Clique para Desligar)';
+        } else {
+          btnOpenCode.className = CLASS_OFF_SVC;
+          dotOpenCode.className = DOT_OFF;
+          dotOpenCode.title = 'OpenCode Desligado (Clique para Iniciar)';
         }
       }
 
@@ -169,6 +185,7 @@
         currentTerminalTarget = 'none';
         isLucyActive = false;
         isClaudeActive = false;
+        isOpenCodeActive = false;
         disconnectTerminalSocket();
         updateTerminalControlsUI();
         renderTerminalStandby();
@@ -180,6 +197,7 @@
       currentTerminalTarget = target;
       isLucyActive = false;
       isClaudeActive = false;
+      isOpenCodeActive = false;
       updateTerminalControlsUI();
       if (termInstance) termInstance.clear();
       termReconnectAttempts = 0;
@@ -202,6 +220,7 @@
         }
         isLucyActive = true;
         isClaudeActive = false;
+        isOpenCodeActive = false;
         updateTerminalControlsUI();
         showToast('Iniciando Agente Lucy no terminal... 🧠 🟢');
       } else {
@@ -227,6 +246,7 @@
         }
         isClaudeActive = true;
         isLucyActive = false;
+        isOpenCodeActive = false;
         updateTerminalControlsUI();
         showToast('Iniciando Claude Code no terminal... >_ 🟢');
       } else {
@@ -238,6 +258,32 @@
       }
     }
     window.toggleClaudeService = toggleClaudeService;
+
+    function toggleOpenCodeService() {
+      if (!isOpenCodeActive) {
+        if (currentTerminalTarget === 'none') {
+          const target = isAgentPcOnline ? 'local' : 'cloud';
+          toggleTerminalNode(target);
+          setTimeout(() => {
+            sendTerminalCommand('opencode-lucy\n');
+          }, 600);
+        } else {
+          sendTerminalCommand('opencode-lucy\n');
+        }
+        isOpenCodeActive = true;
+        isLucyActive = false;
+        isClaudeActive = false;
+        updateTerminalControlsUI();
+        showToast('Iniciando OpenCode (Lucy + Nemotron Ultra) no terminal... </> 🟢');
+      } else {
+        // Envia Ctrl+C duas vezes para encerrar OpenCode sem fechar o shell
+        sendTerminalCommand('\x03\x03');
+        isOpenCodeActive = false;
+        updateTerminalControlsUI();
+        showToast('OpenCode finalizado no terminal.');
+      }
+    }
+    window.toggleOpenCodeService = toggleOpenCodeService;
 
     async function checkTerminalAgentStatus() {
       try {
@@ -273,11 +319,11 @@
       }
     }
 
-    function getNexusAuthToken() {
-      const match = document.cookie.match(/(?:^|;\s*)nexus_token=([^;]+)/);
+    function getJambuAuthToken() {
+      const match = document.cookie.match(/(?:^|;\s*)jambu_token=([^;]+)/);
       if (match) return decodeURIComponent(match[1]);
       try {
-        return sessionStorage.getItem('nexus_token') || localStorage.getItem('nexus_token') || '';
+        return sessionStorage.getItem('jambu_token') || localStorage.getItem('jambu_token') || '';
       } catch (e) {
         return '';
       }
@@ -288,11 +334,11 @@
       const container = document.getElementById('terminal-container');
       if (!container) return;
 
-      if (!window.nexusIsAuthenticated) {
-        const savedToken = getNexusAuthToken();
+      if (!window.jambuIsAuthenticated) {
+        const savedToken = getJambuAuthToken();
         if (savedToken) {
           checkAuthStatus().then(() => {
-            if (window.nexusIsAuthenticated) {
+            if (window.jambuIsAuthenticated) {
               initOrFocusTerminal();
             } else {
               renderTerminalAuthRequired(container);
@@ -417,13 +463,13 @@
     }
 
     function connectTerminalSocket() {
-      if (!window.nexusIsAuthenticated || currentTerminalTarget === 'none') {
+      if (!window.jambuIsAuthenticated || currentTerminalTarget === 'none') {
         return;
       }
       disconnectTerminalSocket();
 
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const token = getNexusAuthToken();
+      const token = getJambuAuthToken();
       const tokenParam = token ? '&token=' + encodeURIComponent(token) : '';
       const url = `${protocol}//${window.location.host}/ws/terminal?target=${currentTerminalTarget}${tokenParam}`;
 
@@ -951,7 +997,7 @@
 
           speechRecognitionInstance.start();
         } catch (err) {
-          console.warn('[NEXUS VOICE] Falha ao iniciar SpeechRecognition:', err);
+          console.warn('[JAMBU VOICE] Falha ao iniciar SpeechRecognition:', err);
           showToast('🎙️ Gravando áudio...');
         }
       } else {
@@ -963,7 +1009,7 @@
         }
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
           navigator.mediaDevices.getUserMedia({ audio: true }).catch(err => {
-            console.warn('[NEXUS VOICE] Falha no microfone do navegador:', err);
+            console.warn('[JAMBU VOICE] Falha no microfone do navegador:', err);
           });
         }
       }

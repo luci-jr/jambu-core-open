@@ -20,8 +20,8 @@ func StripCheckboxes(input string) string {
 }
 
 // ExportTasksJSON exporta todo o quadro em formato JSON estruturado e identado
-func ExportTasksJSON(nexusDir string) ([]byte, error) {
-	data, err := ParseTasks(nexusDir)
+func ExportTasksJSON(jambuDir string) ([]byte, error) {
+	data, err := ParseTasks(jambuDir)
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +40,7 @@ func ExportTasksJSON(nexusDir string) ([]byte, error) {
 	}
 
 	payload := map[string]interface{}{
-		"title":       "Nexus Ecosystem — Quadro de Tarefas & Engenharia",
+		"title":       "Jambu Core — Quadro de Tarefas & Engenharia",
 		"exported_at": time.Now().Format(time.RFC3339),
 		"total_tasks": total,
 		"columns": map[string]interface{}{
@@ -57,8 +57,8 @@ func ExportTasksJSON(nexusDir string) ([]byte, error) {
 }
 
 // ExportTasksCSV exporta todo o quadro em formato CSV RFC 4180 com UTF-8 BOM
-func ExportTasksCSV(nexusDir string) ([]byte, error) {
-	data, err := ParseTasks(nexusDir)
+func ExportTasksCSV(jambuDir string) ([]byte, error) {
+	data, err := ParseTasks(jambuDir)
 	if err != nil {
 		return nil, err
 	}
@@ -114,8 +114,8 @@ func ExportTasksCSV(nexusDir string) ([]byte, error) {
 }
 
 // ExportTasksTXT exporta o quadro em texto legível e diagramado
-func ExportTasksTXT(nexusDir string) ([]byte, error) {
-	data, err := ParseTasks(nexusDir)
+func ExportTasksTXT(jambuDir string) ([]byte, error) {
+	data, err := ParseTasks(jambuDir)
 	if err != nil {
 		return nil, err
 	}
@@ -125,7 +125,7 @@ func ExportTasksTXT(nexusDir string) ([]byte, error) {
 
 	var sb strings.Builder
 	sb.WriteString("================================================================================\n")
-	sb.WriteString("🌌 NEXUS ECOSYSTEM — EXPORTAÇÃO DO QUADRO DE ENGENHARIA & TAREFAS\n")
+	sb.WriteString("⚛️ JAMBU CORE — EXPORTAÇÃO DO QUADRO DE ENGENHARIA & TAREFAS\n")
 	sb.WriteString(fmt.Sprintf("Data de Exportação: %s (Horário de Brasília)\n", now))
 	sb.WriteString(fmt.Sprintf("Total de Tarefas Registradas: %d\n", total))
 	sb.WriteString("================================================================================\n\n")
@@ -172,8 +172,8 @@ func ExportTasksTXT(nexusDir string) ([]byte, error) {
 }
 
 // ExportTasksMD exporta o quadro completo em formato Markdown nativo sem checkboxes
-func ExportTasksMD(nexusDir string) ([]byte, error) {
-	todoPath := filepath.Join(nexusDir, "tasks", "todo.md")
+func ExportTasksMD(jambuDir string) ([]byte, error) {
+	todoPath := filepath.Join(jambuDir, "tasks", "todo.md")
 	content, err := os.ReadFile(todoPath)
 	if err != nil {
 		return nil, err
@@ -183,7 +183,7 @@ func ExportTasksMD(nexusDir string) ([]byte, error) {
 
 	// Adiciona cabeçalho de exportação com carimbo de data/hora
 	now := time.Now().Format("02/01/2006 15:04:05")
-	header := fmt.Sprintf("<!-- Exportação Gerada Automaticamente pelo Nexus Console em %s -->\n", now)
+	header := fmt.Sprintf("<!-- Exportação Gerada Automaticamente pelo Jambu Core Console em %s -->\n", now)
 	result := []byte(header + cleanStr)
 	return result, nil
 }

@@ -6,7 +6,7 @@
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 
       // Inicializar escala de fonte persistida (A-, A, A+)
-      const savedFontScale = localStorage.getItem('nexus_font_scale') || 'md';
+      const savedFontScale = localStorage.getItem('jambu_font_scale') || 'md';
       setFontScale(savedFontScale);
 
       // Limpeza estrita contra restauração indevida de formulários/autofill pelo navegador
@@ -28,7 +28,7 @@
 
       // Checar status de autenticação antes de carregar dados protegidos
       checkAuthStatus().then(() => {
-        if (window.nexusPrivateMode && !window.nexusIsAuthenticated) {
+        if (window.jambuPrivateMode && !window.jambuIsAuthenticated) {
           return;
         }
         const loaders = [
@@ -37,7 +37,7 @@
           fetchLessons(),
           fetchGraphStats()
         ];
-        if (window.nexusIsAuthenticated) {
+        if (window.jambuIsAuthenticated) {
           loaders.push(fetchTasks());
           checkConsoleUpdates();
         }
@@ -48,7 +48,7 @@
 
       async function checkConsoleUpdates() {
         try {
-          const token = typeof getNexusAuthToken === 'function' ? getNexusAuthToken() : '';
+          const token = typeof getJambuAuthToken === 'function' ? getJambuAuthToken() : '';
           const res = await fetch('/api/updater/status', {
             headers: token ? { 'Authorization': 'Bearer ' + token } : {}
           });
@@ -76,7 +76,7 @@
         btn.classList.remove('animate-pulse');
         if (lbl) lbl.textContent = 'Baixando...';
         try {
-          const token = typeof getNexusAuthToken === 'function' ? getNexusAuthToken() : '';
+          const token = typeof getJambuAuthToken === 'function' ? getJambuAuthToken() : '';
           const res = await fetch('/api/updater/apply', {
             method: 'POST',
             headers: token ? { 'Authorization': 'Bearer ' + token } : {}
@@ -122,7 +122,7 @@
       }
 
       setInterval(() => {
-        if (window.nexusPrivateMode && !window.nexusIsAuthenticated) return;
+        if (window.jambuPrivateMode && !window.jambuIsAuthenticated) return;
         fetchStatus();
       }, 2500); // Polling em tempo real a cada 2.5s
     });

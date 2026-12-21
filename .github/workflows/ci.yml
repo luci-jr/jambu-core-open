@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  go-test:
+    name: Go Tests & Vet (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module: [ jambu-mcp, jambu-console ]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: '${{ matrix.module }}/go.mod'
+          cache-dependency-path: '${{ matrix.module }}/go.sum'
+
+      - name: Run unit & race tests
+        working-directory: ./${{ matrix.module }}
+        run: go test -v -race -count=1 ./...
+
+      - name: Run go vet
+        working-directory: ./${{ matrix.module }}
+        run: go vet ./...
+
+  shell-syntax:
+    name: Shell Script Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate bash scripts
+        run: find . -name "*.sh" -not -path "*/.*" -exec bash -n {} +

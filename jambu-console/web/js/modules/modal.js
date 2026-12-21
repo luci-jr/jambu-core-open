@@ -1,19 +1,19 @@
     // ==========================================
-    // SISTEMA DE MODAIS & DIÁLOGOS NEXUS
+    // SISTEMA DE MODAIS & DIÁLOGOS JAMBU
     // ==========================================
-    const NexusModal = {
+    const JambuModal = {
       show(options) {
         return new Promise((resolve) => {
-          const backdrop = document.getElementById('nexus-modal-backdrop');
-          const titleEl = document.getElementById('nexus-modal-title');
-          const msgEl = document.getElementById('nexus-modal-msg');
-          const iconBox = document.getElementById('nexus-modal-icon-box');
-          const icon = document.getElementById('nexus-modal-icon');
-          const closeX = document.getElementById('nexus-modal-close-x');
-          const inputContainer = document.getElementById('nexus-modal-input-container');
-          const input = document.getElementById('nexus-modal-input');
-          const btnCancel = document.getElementById('nexus-modal-cancel');
-          const btnConfirm = document.getElementById('nexus-modal-confirm');
+          const backdrop = document.getElementById('jambu-modal-backdrop');
+          const titleEl = document.getElementById('jambu-modal-title');
+          const msgEl = document.getElementById('jambu-modal-msg');
+          const iconBox = document.getElementById('jambu-modal-icon-box');
+          const icon = document.getElementById('jambu-modal-icon');
+          const closeX = document.getElementById('jambu-modal-close-x');
+          const inputContainer = document.getElementById('jambu-modal-input-container');
+          const input = document.getElementById('jambu-modal-input');
+          const btnCancel = document.getElementById('jambu-modal-cancel');
+          const btnConfirm = document.getElementById('jambu-modal-confirm');
 
           titleEl.textContent = options.title || 'Jambu Core Console';
           msgEl.textContent = options.message || '';
@@ -107,14 +107,14 @@
         });
       }
     };
-    window.NexusModal = NexusModal;
+    window.JambuModal = JambuModal;
 
     // Fechar modais ao clicar fora (no backdrop) ou pressionar Escape
     document.addEventListener('click', (e) => {
       if (e.target && e.target.classList && e.target.classList.contains('fixed') && e.target.classList.contains('inset-0')) {
         if (e.target.id && !e.target.classList.contains('hidden') && e.target.id !== 'graph-panel-backdrop') {
-          if (e.target.id === 'nexus-modal-backdrop') {
-            document.getElementById('nexus-modal-cancel')?.click();
+          if (e.target.id === 'jambu-modal-backdrop') {
+            document.getElementById('jambu-modal-cancel')?.click();
           } else if (typeof closeModal === 'function') {
             closeModal(e.target.id);
           } else {
@@ -128,8 +128,8 @@
       if (e.key === 'Escape') {
         document.querySelectorAll('.fixed.inset-0:not(.hidden)').forEach(modal => {
           if (modal.id && modal.id !== 'graph-panel-backdrop') {
-            if (modal.id === 'nexus-modal-backdrop') {
-              document.getElementById('nexus-modal-cancel')?.click();
+            if (modal.id === 'jambu-modal-backdrop') {
+              document.getElementById('jambu-modal-cancel')?.click();
             } else if (typeof closeModal === 'function') {
               closeModal(modal.id);
             } else {

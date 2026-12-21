@@ -1,5 +1,5 @@
 /**
- * 🌌 NEXUS CONSOLE — CONFIGURAÇÃO E DADOS DE TOPOLOGIA
+ * 🌌 JAMBU CORE CONSOLE — CONFIGURAÇÃO E DADOS DE TOPOLOGIA
  * Topologia Oficial: 22 Nós (14 Agentes + 8 Serviços Swarm)
  */
 
@@ -8,14 +8,14 @@ const wsProto = isHttps ? 'wss:' : 'ws:';
 const host = typeof window !== 'undefined' ? (window.location.host || 'localhost:8090') : 'localhost:8090';
 const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:8090';
 
-window.NexusConfig = {
+window.JambuConfig = {
   GO_BACKEND_URL: `${wsProto}//${host}/ws/docker`,
   GO_LOGS_URL: `${wsProto}//${host}/ws/logs`,
   GO_API_URL: `${origin}/api`,
   AUTO_RECONNECT_INTERVAL: 4000
 };
 
-window.NexusTheme = {
+window.JambuTheme = {
   STATUS_COLORS: {
     running: '#00f5d4',  // Ciano cósmico O-III ionizado
     degraded: '#ffb703', // Âmbar solar / poeira galáctica
@@ -23,7 +23,7 @@ window.NexusTheme = {
   }
 };
 
-window.NexusTopology = {
+window.JambuTopology = {
   GLOBE_RADIUS: 146,
   NODE_ORBIT_RADIUS: 158,
 
@@ -55,8 +55,8 @@ window.NexusTopology = {
     'redis':            '#ff0054', // Vermelho Rubí In-Memory (Redis)
     'evolution':        '#25d366', // Verde Esmeralda WhatsApp Oficial (Evolution Go)
     'n8n':              '#ff6b6b', // Coral Elétrico (n8n Workflow)
-    'jambu-mcp':        '#f77f00', // Laranja Plasma Go (Nexus MCP Server)
-    'jambu-console':    '#4cc9f0', // Ciano Celeste Holográfico (Nexus Console)
+    'jambu-mcp':        '#f77f00', // Laranja Plasma Go (Jambu MCP Server)
+    'jambu-console':    '#4cc9f0', // Ciano Celeste Holográfico (Jambu Core Console)
     'portainer':        '#1389fd'  // Azul Baleia Docker (Portainer Swarm)
   },
 

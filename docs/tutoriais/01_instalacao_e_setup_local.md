@@ -107,7 +107,7 @@ cp .env.example .env
 Edite o arquivo `.env`:
 ```ini
 PORT=8090
-NEXUS_ENV=production
+JAMBU_ENV=production
 CONSOLE_USER=admin
 CONSOLE_PASSWORD=sua_senha_super_segura
 ```
@@ -144,5 +144,5 @@ chmod +x bin/jambu-console bin/jambu-mcp
 
 ## 🎯 Próximo Passo
 Agora que seu ambiente está rodando, vá para o:
-👉 **[Tutorial 02: Conectando o Nexus MCP ao Claude Code, Cursor e Antigravity](02_conectando_ao_seu_agente.md)**
+👉 **[Tutorial 02: Conectando o Jambu Core MCP ao Claude Code, Cursor e Antigravity](02_conectando_ao_seu_agente.md)**
 

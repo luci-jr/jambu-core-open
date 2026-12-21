@@ -13,7 +13,7 @@ import (
 // TreeNode representa um nó da árvore de arquivos do Segundo Cérebro (Vault)
 type TreeNode struct {
 	Name     string      `json:"name"`
-	Path     string      `json:"path"` // Caminho relativo a nexusDir (ex: "agentes/memoria_lucy.md")
+	Path     string      `json:"path"` // Caminho relativo a jambuDir (ex: "agentes/memoria_lucy.md")
 	Type     string      `json:"type"` // "folder" ou "file"
 	Ext      string      `json:"ext,omitempty"`
 	Size     int64       `json:"size,omitempty"`
@@ -40,7 +40,7 @@ var ignoredDirs = map[string]bool{
 	"bin":               true,
 	"web_backup_v154":   true,
 	"iac":               true,
-	"nexus-work":        true,
+	"jambu-work":        true,
 	"work":              true,
 	"backups":           true,
 	"portatil":          true,
@@ -74,14 +74,14 @@ var allowedExts = map[string]bool{
 	".sh":       true,
 }
 
-// isPathSafe garante que o caminho relativo não sai dos limites do diretório Nexus
-func isPathSafe(nexusDir, relPath string) (string, error) {
+// isPathSafe garante que o caminho relativo não sai dos limites do diretório Jambu
+func isPathSafe(jambuDir, relPath string) (string, error) {
 	cleanRel := filepath.Clean(strings.TrimPrefix(relPath, "/"))
 	if strings.HasPrefix(cleanRel, "..") || strings.Contains(cleanRel, "/../") {
 		return "", fmt.Errorf("caminho inválido ou tentativa de path traversal")
 	}
-	target := filepath.Join(nexusDir, cleanRel)
-	absNexus, err := filepath.Abs(nexusDir)
+	target := filepath.Join(jambuDir, cleanRel)
+	absJambu, err := filepath.Abs(jambuDir)
 	if err != nil {
 		return "", err
 	}
@@ -89,14 +89,14 @@ func isPathSafe(nexusDir, relPath string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if !strings.HasPrefix(absTarget, absNexus) {
+	if !strings.HasPrefix(absTarget, absJambu) {
 		return "", fmt.Errorf("acesso fora dos limites do cérebro negado")
 	}
 	return absTarget, nil
 }
 
-// BuildVaultTree escaneia recursivamente o diretório Nexus gerando a árvore do Segundo Cérebro
-func BuildVaultTree(nexusDir string) (*TreeNode, error) {
+// BuildVaultTree escaneia recursivamente o diretório Jambu gerando a árvore do Segundo Cérebro
+func BuildVaultTree(jambuDir string) (*TreeNode, error) {
 	root := &TreeNode{
 		Name:     "Jambu Vault",
 		Path:     "",
@@ -131,7 +131,7 @@ func BuildVaultTree(nexusDir string) (*TreeNode, error) {
 			}
 
 			fullPath := filepath.Join(dir, name)
-			rel, _ := filepath.Rel(nexusDir, fullPath)
+			rel, _ := filepath.Rel(jambuDir, fullPath)
 
 			if entry.IsDir() {
 				folderNode := &TreeNode{
@@ -182,13 +182,13 @@ func BuildVaultTree(nexusDir string) (*TreeNode, error) {
 		return nil
 	}
 
-	err := walk(nexusDir, root, 0)
+	err := walk(jambuDir, root, 0)
 	return root, err
 }
 
 // SaveFileContent salva as alterações de um arquivo no disco
-func SaveFileContent(nexusDir, relPath, content string) error {
-	target, err := isPathSafe(nexusDir, relPath)
+func SaveFileContent(jambuDir, relPath, content string) error {
+	target, err := isPathSafe(jambuDir, relPath)
 	if err != nil {
 		return err
 	}
@@ -202,12 +202,12 @@ func SaveFileContent(nexusDir, relPath, content string) error {
 }
 
 // CreateNewNote cria uma nova nota no Segundo Cérebro
-func CreateNewNote(nexusDir, relPath, initialContent string) error {
+func CreateNewNote(jambuDir, relPath, initialContent string) error {
 	if !strings.HasSuffix(strings.ToLower(relPath), ".md") {
 		relPath += ".md"
 	}
 
-	target, err := isPathSafe(nexusDir, relPath)
+	target, err := isPathSafe(jambuDir, relPath)
 	if err != nil {
 		return err
 	}
@@ -230,8 +230,8 @@ func CreateNewNote(nexusDir, relPath, initialContent string) error {
 }
 
 // ToggleTask alterna o status [ ] <-> [x] de uma tarefa em tasks/todo.md
-func ToggleTask(nexusDir, taskId string) (bool, error) {
-	todoPath := filepath.Join(nexusDir, "tasks", "todo.md")
+func ToggleTask(jambuDir, taskId string) (bool, error) {
+	todoPath := filepath.Join(jambuDir, "tasks", "todo.md")
 	content, err := os.ReadFile(todoPath)
 	if err != nil {
 		return false, err
@@ -273,7 +273,7 @@ func ToggleTask(nexusDir, taskId string) (bool, error) {
 }
 
 // SearchVault realiza busca textual case-insensitive em arquivos Markdown do cérebro
-func SearchVault(nexusDir, query string) ([]SearchResult, error) {
+func SearchVault(jambuDir, query string) ([]SearchResult, error) {
 	query = strings.TrimSpace(strings.ToLower(query))
 	if query == "" {
 		return []SearchResult{}, nil
@@ -282,7 +282,7 @@ func SearchVault(nexusDir, query string) ([]SearchResult, error) {
 	var results []SearchResult
 	maxResults := 50
 
-	err := filepath.Walk(nexusDir, func(path string, info os.FileInfo, err error) error {
+	err := filepath.Walk(jambuDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return nil
 		}
@@ -309,7 +309,7 @@ func SearchVault(nexusDir, query string) ([]SearchResult, error) {
 		}
 		defer file.Close()
 
-		rel, _ := filepath.Rel(nexusDir, path)
+		rel, _ := filepath.Rel(jambuDir, path)
 		relPath := filepath.ToSlash(rel)
 		fileName := filepath.Base(path)
 
@@ -387,8 +387,8 @@ var ProtectedDirPrefixes = []string{
 }
 
 // DeleteFileSecurely move um arquivo do vault para a lixeira (.trash/YYYY-MM-DD/) com proteções estritas
-func DeleteFileSecurely(nexusDir, relPath string) (string, error) {
-	cleanRel := filepath.Clean(strings.TrimPrefix(relPath, "/"))
+func DeleteFileSecurely(jambuDir, relPath string) (string, error) {
+	cleanRel := filepath.ToSlash(filepath.Clean(strings.TrimPrefix(relPath, "/")))
 	if cleanRel == "" || cleanRel == "." {
 		return "", fmt.Errorf("caminho de arquivo inválido")
 	}
@@ -406,7 +406,7 @@ func DeleteFileSecurely(nexusDir, relPath string) (string, error) {
 	}
 
 	// 3. Validação de Path Traversal
-	target, err := isPathSafe(nexusDir, cleanRel)
+	target, err := isPathSafe(jambuDir, cleanRel)
 	if err != nil {
 		return "", err
 	}
@@ -423,8 +423,8 @@ func DeleteFileSecurely(nexusDir, relPath string) (string, error) {
 		return "", fmt.Errorf("exclusão de pastas completas não é permitida pelo console por segurança")
 	}
 
-	// 4. Criação do diretório de Lixeira diária: /nexus/.trash/YYYY-MM-DD
-	todayTrashDir := filepath.Join(nexusDir, ".trash", time.Now().Format("2006-01-02"))
+	// 4. Criação do diretório de Lixeira diária: /jambu-core/.trash/YYYY-MM-DD
+	todayTrashDir := filepath.Join(jambuDir, ".trash", time.Now().Format("2006-01-02"))
 	if err := os.MkdirAll(todayTrashDir, 0755); err != nil {
 		return "", fmt.Errorf("falha ao criar pasta de lixeira: %v", err)
 	}
@@ -453,6 +453,6 @@ func DeleteFileSecurely(nexusDir, relPath string) (string, error) {
 		}
 	}
 
-	relDest, _ := filepath.Rel(nexusDir, destPath)
+	relDest, _ := filepath.Rel(jambuDir, destPath)
 	return relDest, nil
 }

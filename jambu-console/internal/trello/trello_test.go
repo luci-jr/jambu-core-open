@@ -17,7 +17,7 @@ func TestSyncProjectWithConfig(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	todoContent := `# Nexus Tasks
+	todoContent := `# Jambu Core Tasks
 ## 📌 Backlog Prioritário
 - [ ] **[MESA-CHEF-TEST1] Tarefa Nova**
   - **Projeto:** MesaChef

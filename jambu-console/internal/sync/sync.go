@@ -21,13 +21,13 @@ import (
 
 // Syncer gerencia operações atômicas de Git no ecossistema
 type Syncer struct {
-	nexusDir string
+	jambuDir string
 	mu       sync.Mutex
 }
 
 // NewSyncer cria uma nova instância do sincronizador Git
-func NewSyncer(nexusDir string) *Syncer {
-	return &Syncer{nexusDir: nexusDir}
+func NewSyncer(jambuDir string) *Syncer {
+	return &Syncer{jambuDir: jambuDir}
 }
 
 // runGit executa comandos git com timeout e credenciais transparentes
@@ -36,7 +36,7 @@ func (s *Syncer) runGit(args ...string) (string, error) {
 	defer cancel()
 
 	cmd := exec.CommandContext(ctx, "git", args...)
-	cmd.Dir = s.nexusDir
+	cmd.Dir = s.jambuDir
 
 	env := os.Environ()
 	// Se a Deploy Key do container estiver presente, usa sem prompts bloqueantes
@@ -66,7 +66,7 @@ func (s *Syncer) Pull() (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
-	log.Printf("🔄 [GIT SYNC] Executando git pull origin main em %s...", s.nexusDir)
+	log.Printf("🔄 [GIT SYNC] Executando git pull origin main em %s...", s.jambuDir)
 	out, err := s.runGit("pull", "--rebase", "origin", "main")
 	if err != nil {
 		// Fallback para merge padrão caso rebase falhe
@@ -93,7 +93,7 @@ func (s *Syncer) Push(commitMsg string) (string, error) {
 	}
 
 	if commitMsg == "" {
-		commitMsg = fmt.Sprintf("sync(mobile): alteração via Nexus Console em %s", time.Now().Format("2006-01-02 15:04:05"))
+		commitMsg = fmt.Sprintf("sync(mobile): alteração via Jambu Core Console em %s", time.Now().Format("2006-01-02 15:04:05"))
 	}
 
 	if _, err := s.runGit("add", "."); err != nil {

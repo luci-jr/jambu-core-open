@@ -30,8 +30,8 @@ type TaskItem struct {
 	Raw         string `json:"raw"`
 }
 
-func findTaskCoverImage(nexusDir, taskID string) string {
-	attDir := filepath.Join(nexusDir, "tasks", "attachments", strings.TrimSpace(taskID))
+func findTaskCoverImage(jambuDir, taskID string) string {
+	attDir := filepath.Join(jambuDir, "tasks", "attachments", strings.TrimSpace(taskID))
 	entries, err := os.ReadDir(attDir)
 	if err != nil {
 		return ""
@@ -58,11 +58,11 @@ func InferProjectFromTask(id, title string) string {
 		return "Égua Mano! Gamer"
 	case strings.Contains(upper, "SAMAUMA"):
 		return "Samaúma Tech"
-	case strings.Contains(upper, "NEXUS-ERP"), strings.Contains(upper, "JAMBU-ERP"):
+	case strings.Contains(upper, "JAMBU-ERP"):
 		return "Jambu ERP"
-	case strings.Contains(upper, "NEXUS-ZAP"), strings.Contains(upper, "JAMBU-ZAP"):
+	case strings.Contains(upper, "JAMBU-ZAP"):
 		return "Jambu Zap"
-	case strings.Contains(upper, "NEXUS-"), strings.Contains(upper, "JAMBU-"):
+	case strings.Contains(upper, "JAMBU-"):
 		return "Jambu Core"
 	case strings.Contains(upper, "OCI-"):
 		return "Infra & Cloud"
@@ -132,14 +132,14 @@ type SystemStatus struct {
 	RamPercent  int             `json:"ram_percent,omitempty"`
 	SwapTotalGB float64         `json:"swap_total_gb,omitempty"`
 	SwapUsedGB  float64         `json:"swap_used_gb,omitempty"`
-	NexusDir    string          `json:"nexus_dir"`
+	JambuDir    string          `json:"jambu_dir"`
 	SquadCount  int             `json:"squad_count"`
 	Services    []ServiceStatus `json:"services"`
 	Tools       []MCPTool       `json:"tools"`
 }
 
-func ParseTasks(nexusDir string) (TasksData, error) {
-	todoPath := filepath.Join(nexusDir, "tasks", "todo.md")
+func ParseTasks(jambuDir string) (TasksData, error) {
+	todoPath := filepath.Join(jambuDir, "tasks", "todo.md")
 	file, err := os.Open(todoPath)
 	if err != nil {
 		return TasksData{
@@ -177,7 +177,7 @@ func ParseTasks(nexusDir string) (TasksData, error) {
 				currentTask.Project = InferProjectFromTask(currentTask.ID, currentTask.Title)
 			}
 			if currentTask.CoverURL == "" {
-				currentTask.CoverURL = findTaskCoverImage(nexusDir, currentTask.ID)
+				currentTask.CoverURL = findTaskCoverImage(jambuDir, currentTask.ID)
 			}
 			switch currentSection {
 			case "backlog":
@@ -258,8 +258,8 @@ func ParseTasks(nexusDir string) (TasksData, error) {
 	return data, scanner.Err()
 }
 
-func ParseLessons(nexusDir string) ([]LessonItem, error) {
-	lessonsPath := filepath.Join(nexusDir, "tasks", "lessons.md")
+func ParseLessons(jambuDir string) ([]LessonItem, error) {
+	lessonsPath := filepath.Join(jambuDir, "tasks", "lessons.md")
 	content, err := os.ReadFile(lessonsPath)
 	if err != nil {
 		return []LessonItem{}, err
@@ -327,8 +327,8 @@ func ParseLessons(nexusDir string) ([]LessonItem, error) {
 	return items, nil
 }
 
-func ListADRs(nexusDir string) ([]ADRItem, error) {
-	adrsDir := filepath.Join(nexusDir, "docs", "adrs")
+func ListADRs(jambuDir string) ([]ADRItem, error) {
+	adrsDir := filepath.Join(jambuDir, "docs", "adrs")
 	entries, err := os.ReadDir(adrsDir)
 	if err != nil {
 		return []ADRItem{}, err
@@ -383,9 +383,9 @@ func ListADRs(nexusDir string) ([]ADRItem, error) {
 	return adrs, nil
 }
 
-func GetADRContent(nexusDir, filename string) (string, error) {
+func GetADRContent(jambuDir, filename string) (string, error) {
 	cleanName := filepath.Base(filename)
-	fullPath := filepath.Join(nexusDir, "docs", "adrs", cleanName)
+	fullPath := filepath.Join(jambuDir, "docs", "adrs", cleanName)
 	bytes, err := os.ReadFile(fullPath)
 	if err != nil {
 		return "", err
@@ -527,7 +527,7 @@ func readProcMeminfo() (ramUsedGB, ramTotalGB float64, ramPct int, swapUsedGB, s
 	return
 }
 
-func GetSystemStatus(nexusDir string) SystemStatus {
+func GetSystemStatus(jambuDir string) SystemStatus {
 	var m runtime.MemStats
 	runtime.ReadMemStats(&m)
 
@@ -536,7 +536,7 @@ func GetSystemStatus(nexusDir string) SystemStatus {
 	// Consulta em tempo real aos nós Swarm via Unix Socket
 	swarmMap := queryDockerSwarmServices()
 
-	ramUsed, ramTotal, ramPct, swapUsed, swapTotal := readProcMeminfo()
+	ramUsed, ramTotal, ramPct, swapUsed, swapTotal := readSystemMeminfo()
 
 	// Checagem concorrente de latência TCP dos serviços chave
 	latencies := make(map[string]string)
@@ -659,7 +659,7 @@ func GetSystemStatus(nexusDir string) SystemStatus {
 				Status:      "Online",
 				Replicas:    "AWS RDS Multi-AZ",
 				Latency:     pgLat,
-				Endpoint:    "nexus-db.ct0yce6eg0oi.us-east-2.rds.amazonaws.com:5432",
+				Endpoint:    "jambu-db.internal:5432",
 				Image:       "AWS Managed PostgreSQL 16.3",
 				Network:     "VPC AWS Privada",
 				Details:     "Bancos: evogo_auth, evogo_users, n8ndb, evolution",
@@ -757,7 +757,7 @@ func GetSystemStatus(nexusDir string) SystemStatus {
 		RamPercent:  ramPct,
 		SwapTotalGB: swapTotal,
 		SwapUsedGB:  swapUsed,
-		NexusDir:    nexusDir,
+		JambuDir:    jambuDir,
 		SquadCount:  10,
 		Services:    services,
 		Tools:       tools,
@@ -796,19 +796,26 @@ type GraphData struct {
 	Stats map[string]int `json:"stats"`
 }
 
-func GetFileContent(nexusDir, relPath string) (string, error) {
-	cleanPath := filepath.Clean(relPath)
-	if strings.HasPrefix(cleanPath, "..") || strings.HasPrefix(cleanPath, "/") || strings.Contains(cleanPath, "\\") {
+func GetFileContent(jambuDir, relPath string) (string, error) {
+	if strings.Contains(relPath, "\\") || strings.HasPrefix(relPath, "/") {
 		return "", fmt.Errorf("caminho inválido")
 	}
-	fullPath := filepath.Join(nexusDir, cleanPath)
-	absNexus, err := filepath.Abs(nexusDir)
+	cleanSlash := filepath.ToSlash(filepath.Clean(relPath))
+	if cleanSlash == "." || cleanSlash == "" || strings.HasPrefix(cleanSlash, "..") || strings.HasPrefix(cleanSlash, "/") {
+		return "", fmt.Errorf("caminho inválido")
+	}
+	fullPath := filepath.Join(jambuDir, filepath.FromSlash(cleanSlash))
+	absJambu, err := filepath.Abs(jambuDir)
 	if err != nil {
 		return "", err
 	}
 	absTarget, err := filepath.Abs(fullPath)
-	if err != nil || !strings.HasPrefix(absTarget, absNexus) {
-		return "", fmt.Errorf("acesso não autorizado fora do nexus")
+	if err != nil {
+		return "", fmt.Errorf("acesso não autorizado fora do jambu-core")
+	}
+	relCheck, err := filepath.Rel(absJambu, absTarget)
+	if err != nil || relCheck == ".." || strings.HasPrefix(relCheck, ".."+string(filepath.Separator)) || filepath.IsAbs(relCheck) {
+		return "", fmt.Errorf("acesso não autorizado fora do jambu-core")
 	}
 	bytes, err := os.ReadFile(fullPath)
 	if err != nil {
@@ -961,7 +968,7 @@ func extractMarkdownMeta(path, cleanRel string, group string) (title, summary, d
 	return title, summary, description, currentActivity
 }
 
-func BuildGraphData(nexusDir string) (GraphData, error) {
+func BuildGraphData(jambuDir string) (GraphData, error) {
 	nodes := make([]GraphNode, 0, 30)
 	edges := make([]GraphEdge, 0, 60)
 	stats := make(map[string]int)
@@ -989,7 +996,7 @@ func BuildGraphData(nexusDir string) (GraphData, error) {
 		}
 	}
 
-	_ = nexusDir
+	_ = jambuDir
 
 	// 1. Núcleo Central: Lucy Core (Tech Lead & Orquestrador Central)
 	addNode(GraphNode{

@@ -1,23 +1,23 @@
     // ==========================================
     // SISTEMA DE AUTENTICAÇÃO & CONTROLE DE ACESSO
     // ==========================================
-    window.nexusIsAuthenticated = false;
-    window.nexusPrivateMode = false;
-    window.nexusGoogleAuthEnabled = false;
-    window.nexusUser = null;
+    window.jambuIsAuthenticated = false;
+    window.jambuPrivateMode = false;
+    window.jambuGoogleAuthEnabled = false;
+    window.jambuUser = null;
 
-    function getNexusAuthToken() {
-      const match = document.cookie.match(/(?:^|;\s*)nexus_token=([^;]+)/);
+    function getJambuAuthToken() {
+      const match = document.cookie.match(/(?:^|;\s*)jambu_token=([^;]+)/);
       if (match) return decodeURIComponent(match[1]);
       try {
-        return sessionStorage.getItem('nexus_token') || 
-               localStorage.getItem('nexus_token') || 
-               localStorage.getItem('nexus_auth_token') || '';
+        return sessionStorage.getItem('jambu_token') || 
+               localStorage.getItem('jambu_token') || 
+               localStorage.getItem('jambu_auth_token') || '';
       } catch (e) {
         return '';
       }
     }
-    window.getNexusAuthToken = getNexusAuthToken;
+    window.getJambuAuthToken = getJambuAuthToken;
 
     async function checkAuthStatus() {
       try {
@@ -28,35 +28,35 @@
             window.showToast('Autenticado com sucesso via Google!', 'success');
           }
         }
-        const token = getNexusAuthToken();
+        const token = getJambuAuthToken();
         const headers = token ? { 'Authorization': 'Bearer ' + token } : {};
         const res = await fetch('/api/auth/status', { headers });
         if (res.ok) {
           const data = await res.json();
-          window.nexusIsAuthenticated = !!data.authenticated;
-          window.nexusPrivateMode = !!data.private_mode;
-          window.nexusGoogleAuthEnabled = !!data.google_auth_enabled;
-          window.nexusUser = data.user || null;
+          window.jambuIsAuthenticated = !!data.authenticated;
+          window.jambuPrivateMode = !!data.private_mode;
+          window.jambuGoogleAuthEnabled = !!data.google_auth_enabled;
+          window.jambuUser = data.user || null;
           if (data.token && (!token || data.no_auth_mode)) {
-            try { localStorage.setItem('nexus_auth_token', data.token); } catch (_) {}
+            try { localStorage.setItem('jambu_auth_token', data.token); } catch (_) {}
           }
           if (data.no_auth_mode) {
             // Modo local: paridade total 1:1 com a interface da nuvem
           }
         } else {
-          window.nexusIsAuthenticated = false;
-          window.nexusUser = null;
+          window.jambuIsAuthenticated = false;
+          window.jambuUser = null;
         }
       } catch (e) {
         console.warn('Erro ao verificar auth status:', e);
-        window.nexusIsAuthenticated = false;
+        window.jambuIsAuthenticated = false;
       }
       applyAuthUIState();
     }
     window.checkAuthStatus = checkAuthStatus;
 
     function applyAuthUIState() {
-      const isAuth = window.nexusIsAuthenticated;
+      const isAuth = window.jambuIsAuthenticated;
       const btn = document.getElementById('btn-auth-user');
       const label = document.getElementById('auth-btn-label');
       const sub = document.getElementById('auth-btn-sub');
@@ -205,18 +205,18 @@
 
       // 6. Gate Privado Total (somente quando CONSOLE_PRIVATE=true explícito)
       const mainEl = document.querySelector('main');
-      const footerEl = document.getElementById('nexus-footer');
+      const footerEl = document.getElementById('jambu-footer');
       const closeBtn = document.getElementById('btn-auth-modal-close');
-      const authModal = document.getElementById('nexus-auth-modal');
+      const authModal = document.getElementById('jambu-auth-modal');
       const googleSec = document.getElementById('auth-google-section');
       const guestContinue = document.getElementById('auth-guest-continue');
       if (googleSec) {
-        googleSec.classList.toggle('hidden', !window.nexusGoogleAuthEnabled);
+        googleSec.classList.toggle('hidden', !window.jambuGoogleAuthEnabled);
       }
       if (guestContinue) {
-        guestContinue.classList.toggle('hidden', !!window.nexusPrivateMode);
+        guestContinue.classList.toggle('hidden', !!window.jambuPrivateMode);
       }
-      if (window.nexusPrivateMode && !isAuth) {
+      if (window.jambuPrivateMode && !isAuth) {
         if (mainEl) mainEl.classList.add('hidden');
         if (footerEl) footerEl.classList.add('hidden');
         if (closeBtn) closeBtn.classList.add('hidden');
@@ -249,7 +249,7 @@
     window.handleAuthButtonClick = handleAuthButtonClick;
 
     function openAuthModal(promptMsg) {
-      const modal = document.getElementById('nexus-auth-modal');
+      const modal = document.getElementById('jambu-auth-modal');
       const formView = document.getElementById('auth-form-view');
       const loggedView = document.getElementById('auth-logged-view');
       const promptText = document.getElementById('auth-modal-prompt-text');
@@ -266,12 +266,12 @@
         promptText.innerHTML = 'Informe a <strong>Senha Mestra</strong> para desbloquear o cofre de documentos (Vault), sessões completas do WhatsApp e terminal interativo PTY.';
       }
 
-      if (window.nexusIsAuthenticated) {
+      if (window.jambuIsAuthenticated) {
         if (formView) formView.classList.add('hidden');
         if (loggedView) loggedView.classList.remove('hidden');
         const userDisp = document.getElementById('auth-user-display');
-        if (userDisp && window.nexusUser) {
-          userDisp.textContent = window.nexusUser.name || 'Lucivaldo Junior';
+        if (userDisp && window.jambuUser) {
+          userDisp.textContent = window.jambuUser.name || 'Lucivaldo Junior';
         }
       } else {
         if (formView) formView.classList.remove('hidden');
@@ -314,18 +314,18 @@
 
       // 6. Gate Privado Total (somente quando CONSOLE_PRIVATE=true explícito)
       const mainEl = document.querySelector('main');
-      const footerEl = document.getElementById('nexus-footer');
+      const footerEl = document.getElementById('jambu-footer');
       const closeBtn = document.getElementById('btn-auth-modal-close');
-      const authModal = document.getElementById('nexus-auth-modal');
+      const authModal = document.getElementById('jambu-auth-modal');
       const googleSec = document.getElementById('auth-google-section');
       const guestContinue = document.getElementById('auth-guest-continue');
       if (googleSec) {
-        googleSec.classList.toggle('hidden', !window.nexusGoogleAuthEnabled);
+        googleSec.classList.toggle('hidden', !window.jambuGoogleAuthEnabled);
       }
       if (guestContinue) {
-        guestContinue.classList.toggle('hidden', !!window.nexusPrivateMode);
+        guestContinue.classList.toggle('hidden', !!window.jambuPrivateMode);
       }
-      if (window.nexusPrivateMode && !isAuth) {
+      if (window.jambuPrivateMode && !isAuth) {
         if (mainEl) mainEl.classList.add('hidden');
         if (footerEl) footerEl.classList.add('hidden');
         if (closeBtn) closeBtn.classList.add('hidden');
@@ -349,8 +349,8 @@
     window.openAuthModal = openAuthModal;
 
     function closeAuthModal() {
-      if (window.nexusPrivateMode && !window.nexusIsAuthenticated) return;
-      const modal = document.getElementById('nexus-auth-modal');
+      if (window.jambuPrivateMode && !window.jambuIsAuthenticated) return;
+      const modal = document.getElementById('jambu-auth-modal');
       if (modal) modal.classList.add('hidden');
     }
     window.closeAuthModal = closeAuthModal;
@@ -400,8 +400,8 @@
         if (res.ok && data.ok) {
           try {
             if (data.token) {
-              localStorage.setItem('nexus_token', data.token);
-              sessionStorage.setItem('nexus_token', data.token);
+              localStorage.setItem('jambu_token', data.token);
+              sessionStorage.setItem('jambu_token', data.token);
             }
           } catch (e) {}
           await checkAuthStatus();
@@ -416,8 +416,8 @@
             typeof fetchLessons === 'function' ? fetchLessons() : Promise.resolve(),
             typeof fetchGraphStats === 'function' ? fetchGraphStats() : Promise.resolve()
           ]).then(() => {
-            if (window.NexusGraph && typeof window.NexusGraph.syncCompletedTasks === 'function') {
-              window.NexusGraph.syncCompletedTasks();
+            if (window.JambuGraph && typeof window.JambuGraph.syncCompletedTasks === 'function') {
+              window.JambuGraph.syncCompletedTasks();
             }
             if (window.lucide) lucide.createIcons();
           });
@@ -454,20 +454,20 @@
         } catch (_) {}
         
         // Limpa cookies no navegador
-        document.cookie = 'nexus_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-        document.cookie = 'nexus_token=; Path=/; Domain=lucivaldo.cloud; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+        document.cookie = 'jambu_token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
+        document.cookie = 'jambu_token=; Path=/; Domain=lucivaldo.cloud; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
         document.cookie = '_forward_auth=; Path=/; Domain=lucivaldo.cloud; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
         document.cookie = '_forward_auth_csrf=; Path=/; Domain=lucivaldo.cloud; Expires=Thu, 01 Jan 1970 00:00:01 GMT;';
 
         // Limpa TODAS as referências de token do armazenamento local
         try {
-          localStorage.removeItem('nexus_auth_token');
-          localStorage.removeItem('nexus_token');
-          sessionStorage.removeItem('nexus_token');
+          localStorage.removeItem('jambu_auth_token');
+          localStorage.removeItem('jambu_token');
+          sessionStorage.removeItem('jambu_token');
         } catch (_) {}
 
-        window.nexusIsAuthenticated = false;
-        window.nexusUser = null;
+        window.jambuIsAuthenticated = false;
+        window.jambuUser = null;
         closeAuthModal();
 
         // Se estava no terminal, fecha
@@ -581,7 +581,7 @@
           "Delegação orquestrada para o squad de 9 copilotos verticais sob demanda."
         ],
         triggers: [
-          "Ponto de entrada padrão para iniciar qualquer tarefa no ecossistema Nexus.",
+          "Ponto de entrada padrão para iniciar qualquer tarefa no ecossistema Jambu.",
           "Discussões arquiteturais, modelagem de dados e decisões estruturais de alto impacto.",
           "Mentoria técnica socrática (entendimento profundo de JVM, concorrência, estruturas de dados e SO).",
           "Criação e homologação de novos sites, e-commerces, APIs ou automações solopreneur."
@@ -660,7 +660,7 @@
         responsibilities: [
           "Deploy, atualização e escalabilidade de stacks Swarm com Traefik v3 e roteamento dinâmico.",
           "Diagnóstico profundo de SO, governança de RAM/zRAM e prevenção de Out-Of-Memory (OOM).",
-          "Blindagem de redes internas com Docker Secrets e isolamento em overlay 'rede-nexus'.",
+          "Blindagem de redes internas com Docker Secrets e isolamento em overlay 'rede-jambu'.",
           "Automação de scripts de backup e sincronização com Google Drive e SSDs."
         ],
         triggers: [
@@ -669,7 +669,7 @@
           "Configuração de subdomínios, certificados Let's Encrypt e túneis Cloudflare."
         ],
         rules: [
-          "Todos os serviços conectados obrigatoriamente na rede overlay isolada 'rede-nexus'.",
+          "Todos os serviços conectados obrigatoriamente na rede overlay isolada 'rede-jambu'.",
           "Definição obrigatória de limites de recursos (CPU e RAM) nos manifests Docker Compose.",
           "Nunca expor portas desnecessárias diretamente ao host: sempre passar pelo Traefik."
         ]
@@ -734,7 +734,7 @@
         autonomy: "Especialista Vertical Sob Demanda",
         cliCommand: "agy --agent secops",
         filePath: "agentes/agents/secops.md",
-        mission: "Auditoria contínua de segurança, varredura estática de vulnerabilidades (SAST com gosec), auditoria de dependências (SCA com Trivy) e proteção de segredos no ecossistema Nexus.",
+        mission: "Auditoria contínua de segurança, varredura estática de vulnerabilidades (SAST com gosec), auditoria de dependências (SCA com Trivy) e proteção de segredos no ecossistema Jambu.",
         stack: ["gosec (SAST Go)", "Trivy (Vulnerabilidades)", "Docker Secrets", "OWASP Top 10", "Mozilla SOPS / Age"],
         responsibilities: [
           "Varredura periódica de código-fonte e imagens Docker em busca de vulnerabilidades e CVEs.",

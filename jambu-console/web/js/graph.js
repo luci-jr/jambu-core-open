@@ -6,7 +6,7 @@
  * potenciais de ação sinápticos vivos, giro 360° livre, zoom amplo e drag elástico.
  */
 
-window.NexusGraph = (function() {
+window.JambuGraph = (function() {
   let container = null;
   let canvas = null;
   let ctx = null;
@@ -123,7 +123,7 @@ window.NexusGraph = (function() {
 
   const SQUAD_IDS = new Set(['backend', 'frontend', 'sysops', 'qa', 'secops', 'bi', 'finops', 'frellas', 'suporte']);
   const EGM_IDS = new Set(['egm-bootstrap', 'egm-codebase', 'egm-synthesizer', 'agent-secretario']);
-  const SERVICE_IDS = new Set(['traefik', 'postgres', 'redis', 'evolution', 'n8n', 'jambu-mcp', 'jambu-console', 'nexus-mcp', 'nexus-console', 'portainer']);
+  const SERVICE_IDS = new Set(['traefik', 'postgres', 'redis', 'evolution', 'n8n', 'jambu-mcp', 'jambu-console', 'portainer']);
 
   // Paleta Atlas Anatômico Retrô (quente, orgânica e legível sobre carvão/sépia)
   const RETRO_NEURON_COLORS = {
@@ -150,8 +150,6 @@ window.NexusGraph = (function() {
     'n8n':              '#f0836c',
     'jambu-mcp':        '#f2a252',
     'jambu-console':    '#6ad4eb',
-    'nexus-mcp':        '#f2a252',
-    'nexus-console':    '#6ad4eb',
     'portainer':        '#7aa8f0'
   };
 
@@ -183,9 +181,7 @@ window.NexusGraph = (function() {
 
     // Hemisfério Direito (Infraestrutura, MCP, Console & Swarm)
     'jambu-console':    { x:  118, y: -112, z:   92 },
-    'nexus-console':    { x:  118, y: -112, z:   92 },
     'jambu-mcp':        { x:  196, y:  -22, z:   54 },
-    'nexus-mcp':        { x:  196, y:  -22, z:   54 },
     'traefik':          { x:  175, y:  -74, z:  -78 },
     'postgres':         { x:  186, y:   46, z:  -72 },
     'redis':            { x:  152, y:   76, z:   52 },
@@ -701,8 +697,8 @@ window.NexusGraph = (function() {
         setTimeout(() => panel.classList.add('hidden'), 250);
       }
     }
-    if (window.NexusUI && typeof window.NexusUI.closeDrawer === 'function') {
-      window.NexusUI.closeDrawer();
+    if (window.JambuUI && typeof window.JambuUI.closeDrawer === 'function') {
+      window.JambuUI.closeDrawer();
     }
 
     const linkTooltip = document.getElementById('link-tooltip');
@@ -721,12 +717,12 @@ window.NexusGraph = (function() {
               <div class="text-[11px] font-bold text-[#ffe394] truncate">⚡ ${linkName}</div>
               <div class="text-[10px] font-mono text-[#a39887]">${rps} req/s · Conexão Sináptica</div>
             </div>
-            <button type="button" onclick="window.NexusGraph && window.NexusGraph.clearFocus()" class="text-[#a39887] hover:text-white text-xs px-1 rounded cursor-pointer" title="Fechar">✕</button>
+            <button type="button" onclick="window.JambuGraph && window.JambuGraph.clearFocus()" class="text-[#a39887] hover:text-white text-xs px-1 rounded cursor-pointer" title="Fechar">✕</button>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap text-[10px] font-mono">
-            ${src ? `<button type="button" data-node-id="${escapeHtml(src.id)}" onclick="window.NexusGraph && window.NexusGraph.focusNodeById(this.dataset.nodeId, true)" class="px-2 py-1 rounded-lg bg-[#241f1b] hover:bg-[#E0684B]/30 border border-[#4a3728] text-[#f3ebd8] cursor-pointer transition" title="Abrir telemetria de origem">${srcLabel}</button>` : `<span>${srcLabel}</span>`}
+            ${src ? `<button type="button" data-node-id="${escapeHtml(src.id)}" onclick="window.JambuGraph && window.JambuGraph.focusNodeById(this.dataset.nodeId, true)" class="px-2 py-1 rounded-lg bg-[#241f1b] hover:bg-[#E0684B]/30 border border-[#4a3728] text-[#f3ebd8] cursor-pointer transition" title="Abrir telemetria de origem">${srcLabel}</button>` : `<span>${srcLabel}</span>`}
             <span class="text-[#E0684B]">→</span>
-            ${tgt ? `<button type="button" data-node-id="${escapeHtml(tgt.id)}" onclick="window.NexusGraph && window.NexusGraph.focusNodeById(this.dataset.nodeId, true)" class="px-2 py-1 rounded-lg bg-[#241f1b] hover:bg-[#E0684B]/30 border border-[#4a3728] text-[#f3ebd8] cursor-pointer transition" title="Abrir telemetria de destino">${tgtLabel}</button>` : `<span>${tgtLabel}</span>`}
+            ${tgt ? `<button type="button" data-node-id="${escapeHtml(tgt.id)}" onclick="window.JambuGraph && window.JambuGraph.focusNodeById(this.dataset.nodeId, true)" class="px-2 py-1 rounded-lg bg-[#241f1b] hover:bg-[#E0684B]/30 border border-[#4a3728] text-[#f3ebd8] cursor-pointer transition" title="Abrir telemetria de destino">${tgtLabel}</button>` : `<span>${tgtLabel}</span>`}
           </div>
         </div>
       `;
@@ -1654,8 +1650,8 @@ window.NexusGraph = (function() {
     } catch (_) {}
 
     if (!nodes || nodes.length === 0) {
-      nodes = window.NexusTopology.INITIAL_NODES.map(n => ({ ...n }));
-      links = window.NexusTopology.INITIAL_LINKS.map(l => ({ ...l }));
+      nodes = window.JambuTopology.INITIAL_NODES.map(n => ({ ...n }));
+      links = window.JambuTopology.INITIAL_LINKS.map(l => ({ ...l }));
     }
 
     nodes.forEach((n, idx) => {
@@ -1757,7 +1753,7 @@ window.NexusGraph = (function() {
     if (openDrawer || isPanelAlreadyOpen) {
       try {
         if (typeof window.openGraphDrawer === 'function') window.openGraphDrawer(targetNode, isPanelAlreadyOpen);
-        if (window.NexusUI && typeof window.NexusUI.openDrawer === 'function') window.NexusUI.openDrawer(targetNode);
+        if (window.JambuUI && typeof window.JambuUI.openDrawer === 'function') window.JambuUI.openDrawer(targetNode);
       } catch (e) {
         console.warn('[Jambu Graph] Erro ao abrir drawer do neurônio:', e);
       }
@@ -1833,8 +1829,8 @@ window.NexusGraph = (function() {
           setTimeout(() => panel.classList.add('hidden'), 250);
         }
       }
-      if (window.NexusUI && typeof window.NexusUI.closeDrawer === 'function') {
-        window.NexusUI.closeDrawer();
+      if (window.JambuUI && typeof window.JambuUI.closeDrawer === 'function') {
+        window.JambuUI.closeDrawer();
       }
 
       const searchInput = document.getElementById('graph-search') || document.getElementById('search-input');

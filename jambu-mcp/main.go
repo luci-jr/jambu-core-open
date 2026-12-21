@@ -62,9 +62,11 @@ func main() {
 	tools.RegistrarToolGrafo(s, paths)
 	tools.RegistrarToolVisaoUI(s)
 	tools.RegistrarToolsADR(s, paths)
+	tools.RegistrarToolsFatos(s, paths)
 	tools.RegistrarToolVault(s, paths)
 	tools.RegistrarToolsSecOps(s, paths)
 	tools.RegistrarToolStack(s, paths)
+	tools.RegistrarToolWeb(s)
 
 	// 4. Registra os Recursos Nativos (Resources - jambu-core://)
 	resources.RegistrarResources(s, paths)

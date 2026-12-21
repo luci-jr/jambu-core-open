@@ -50,30 +50,30 @@ type TaskDetails struct {
 	UpdatedAt   string           `json:"updated_at"`
 }
 
-func getCardsDir(nexusDir string) string {
-	dir := filepath.Join(nexusDir, "tasks", "cards")
+func getCardsDir(jambuDir string) string {
+	dir := filepath.Join(jambuDir, "tasks", "cards")
 	_ = os.MkdirAll(dir, 0755)
 	return dir
 }
 
-func GetTaskAttachmentsDir(nexusDir string, taskID string) string {
-	dir := filepath.Join(nexusDir, "tasks", "attachments", taskID)
+func GetTaskAttachmentsDir(jambuDir string, taskID string) string {
+	dir := filepath.Join(jambuDir, "tasks", "attachments", taskID)
 	_ = os.MkdirAll(dir, 0755)
 	return dir
 }
 
-func cardFilePath(nexusDir, taskID string) string {
+func cardFilePath(jambuDir, taskID string) string {
 	cleanID := strings.TrimSpace(taskID)
-	return filepath.Join(getCardsDir(nexusDir), cleanID+".json")
+	return filepath.Join(getCardsDir(jambuDir), cleanID+".json")
 }
 
-func getTaskDetailsUnlocked(nexusDir, taskID string) (*TaskDetails, error) {
+func getTaskDetailsUnlocked(jambuDir, taskID string) (*TaskDetails, error) {
 	taskID = strings.TrimSpace(taskID)
 	if taskID == "" {
 		return nil, fmt.Errorf("ID da tarefa é obrigatório")
 	}
 
-	p := cardFilePath(nexusDir, taskID)
+	p := cardFilePath(jambuDir, taskID)
 	if data, err := os.ReadFile(p); err == nil {
 		var details TaskDetails
 		if err := json.Unmarshal(data, &details); err == nil {
@@ -94,7 +94,7 @@ func getTaskDetailsUnlocked(nexusDir, taskID string) (*TaskDetails, error) {
 	}
 
 	// Inicializa a partir do todo.md se ainda não tiver arquivo de card
-	tasks, err := ParseTasks(nexusDir)
+	tasks, err := ParseTasks(jambuDir)
 	var foundTask *TaskItem
 	var sectionFound string
 
@@ -146,19 +146,19 @@ func getTaskDetailsUnlocked(nexusDir, taskID string) (*TaskDetails, error) {
 		UpdatedAt:   time.Now().Format("2006-01-02 15:04:05"),
 	}
 
-	_ = saveTaskDetailsInternal(nexusDir, details)
+	_ = saveTaskDetailsInternal(jambuDir, details)
 	return details, nil
 }
 
 // GetTaskDetails carrega ou inicializa os detalhes completos do card
-func GetTaskDetails(nexusDir, taskID string) (*TaskDetails, error) {
+func GetTaskDetails(jambuDir, taskID string) (*TaskDetails, error) {
 	cardMutex.Lock()
 	defer cardMutex.Unlock()
-	return getTaskDetailsUnlocked(nexusDir, taskID)
+	return getTaskDetailsUnlocked(jambuDir, taskID)
 }
 
-func saveTaskDetailsInternal(nexusDir string, details *TaskDetails) error {
-	p := cardFilePath(nexusDir, details.ID)
+func saveTaskDetailsInternal(jambuDir string, details *TaskDetails) error {
+	p := cardFilePath(jambuDir, details.ID)
 	details.UpdatedAt = time.Now().Format("2006-01-02 15:04:05")
 	data, err := json.MarshalIndent(details, "", "  ")
 	if err != nil {
@@ -168,11 +168,11 @@ func saveTaskDetailsInternal(nexusDir string, details *TaskDetails) error {
 }
 
 // SaveTaskDetails atualiza metadados principais do card
-func SaveTaskDetails(nexusDir string, details *TaskDetails) error {
+func SaveTaskDetails(jambuDir string, details *TaskDetails) error {
 	cardMutex.Lock()
 	defer cardMutex.Unlock()
 
-	current, _ := getTaskDetailsUnlocked(nexusDir, details.ID)
+	current, _ := getTaskDetailsUnlocked(jambuDir, details.ID)
 	if current != nil {
 		if details.Title != "" {
 			current.Title = details.Title
@@ -185,14 +185,14 @@ func SaveTaskDetails(nexusDir string, details *TaskDetails) error {
 			current.Tags = details.Tags
 		}
 		current.DueDate = details.DueDate
-		return saveTaskDetailsInternal(nexusDir, current)
+		return saveTaskDetailsInternal(jambuDir, current)
 	}
 
-	return saveTaskDetailsInternal(nexusDir, details)
+	return saveTaskDetailsInternal(jambuDir, details)
 }
 
 // AddComment adiciona um comentário à linha do tempo da tarefa
-func AddComment(nexusDir, taskID, author, avatar, text string) (*TaskComment, error) {
+func AddComment(jambuDir, taskID, author, avatar, text string) (*TaskComment, error) {
 	cardMutex.Lock()
 	defer cardMutex.Unlock()
 
@@ -208,7 +208,7 @@ func AddComment(nexusDir, taskID, author, avatar, text string) (*TaskComment, er
 		avatar = "👨‍💻"
 	}
 
-	details, err := getTaskDetailsUnlocked(nexusDir, taskID)
+	details, err := getTaskDetailsUnlocked(jambuDir, taskID)
 	if err != nil {
 		return nil, err
 	}
@@ -223,18 +223,18 @@ func AddComment(nexusDir, taskID, author, avatar, text string) (*TaskComment, er
 	}
 
 	details.Comments = append([]TaskComment{comment}, details.Comments...)
-	if err := saveTaskDetailsInternal(nexusDir, details); err != nil {
+	if err := saveTaskDetailsInternal(jambuDir, details); err != nil {
 		return nil, err
 	}
 	return &comment, nil
 }
 
 // DeleteComment remove um comentário da tarefa
-func DeleteComment(nexusDir, taskID, commentID string) error {
+func DeleteComment(jambuDir, taskID, commentID string) error {
 	cardMutex.Lock()
 	defer cardMutex.Unlock()
 
-	details, err := getTaskDetailsUnlocked(nexusDir, taskID)
+	details, err := getTaskDetailsUnlocked(jambuDir, taskID)
 	if err != nil {
 		return err
 	}
@@ -246,11 +246,11 @@ func DeleteComment(nexusDir, taskID, commentID string) error {
 		}
 	}
 	details.Comments = updated
-	return saveTaskDetailsInternal(nexusDir, details)
+	return saveTaskDetailsInternal(jambuDir, details)
 }
 
 // AddLink adiciona um link aos anexos do card
-func AddLink(nexusDir, taskID, title, url string) (*TaskLink, error) {
+func AddLink(jambuDir, taskID, title, url string) (*TaskLink, error) {
 	cardMutex.Lock()
 	defer cardMutex.Unlock()
 
@@ -263,7 +263,7 @@ func AddLink(nexusDir, taskID, title, url string) (*TaskLink, error) {
 		title = url
 	}
 
-	details, err := getTaskDetailsUnlocked(nexusDir, taskID)
+	details, err := getTaskDetailsUnlocked(jambuDir, taskID)
 	if err != nil {
 		return nil, err
 	}
@@ -277,18 +277,18 @@ func AddLink(nexusDir, taskID, title, url string) (*TaskLink, error) {
 	}
 
 	details.Links = append(details.Links, link)
-	if err := saveTaskDetailsInternal(nexusDir, details); err != nil {
+	if err := saveTaskDetailsInternal(jambuDir, details); err != nil {
 		return nil, err
 	}
 	return &link, nil
 }
 
 // DeleteLink remove um link do card
-func DeleteLink(nexusDir, taskID, linkID string) error {
+func DeleteLink(jambuDir, taskID, linkID string) error {
 	cardMutex.Lock()
 	defer cardMutex.Unlock()
 
-	details, err := getTaskDetailsUnlocked(nexusDir, taskID)
+	details, err := getTaskDetailsUnlocked(jambuDir, taskID)
 	if err != nil {
 		return err
 	}
@@ -300,15 +300,15 @@ func DeleteLink(nexusDir, taskID, linkID string) error {
 		}
 	}
 	details.Links = updated
-	return saveTaskDetailsInternal(nexusDir, details)
+	return saveTaskDetailsInternal(jambuDir, details)
 }
 
 // AddAttachment registra um anexo salvo em disco
-func AddAttachment(nexusDir, taskID, filename, relPath, sizeStr, fileType string) (*TaskAttachment, error) {
+func AddAttachment(jambuDir, taskID, filename, relPath, sizeStr, fileType string) (*TaskAttachment, error) {
 	cardMutex.Lock()
 	defer cardMutex.Unlock()
 
-	details, err := getTaskDetailsUnlocked(nexusDir, taskID)
+	details, err := getTaskDetailsUnlocked(jambuDir, taskID)
 	if err != nil {
 		return nil, err
 	}
@@ -324,18 +324,18 @@ func AddAttachment(nexusDir, taskID, filename, relPath, sizeStr, fileType string
 	}
 
 	details.Attachments = append(details.Attachments, att)
-	if err := saveTaskDetailsInternal(nexusDir, details); err != nil {
+	if err := saveTaskDetailsInternal(jambuDir, details); err != nil {
 		return nil, err
 	}
 	return &att, nil
 }
 
 // DeleteAttachment remove um anexo do card e deleta o arquivo em disco
-func DeleteAttachment(nexusDir, taskID, attID string) error {
+func DeleteAttachment(jambuDir, taskID, attID string) error {
 	cardMutex.Lock()
 	defer cardMutex.Unlock()
 
-	details, err := getTaskDetailsUnlocked(nexusDir, taskID)
+	details, err := getTaskDetailsUnlocked(jambuDir, taskID)
 	if err != nil {
 		return err
 	}
@@ -343,12 +343,12 @@ func DeleteAttachment(nexusDir, taskID, attID string) error {
 	updated := []TaskAttachment{}
 	for _, a := range details.Attachments {
 		if a.ID == attID {
-			fullPath := filepath.Join(nexusDir, a.Path)
+			fullPath := filepath.Join(jambuDir, a.Path)
 			_ = os.Remove(fullPath)
 		} else {
 			updated = append(updated, a)
 		}
 	}
 	details.Attachments = updated
-	return saveTaskDetailsInternal(nexusDir, details)
+	return saveTaskDetailsInternal(jambuDir, details)
 }

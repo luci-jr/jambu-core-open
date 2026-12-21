@@ -71,3 +71,26 @@ func TestDeleteFileSecurely_MovesToTrash(t *testing.T) {
 		t.Errorf("conteúdo corrompido na lixeira: %s", string(content))
 	}
 }
+
+func TestGetFileContent_SubdirAndTraversal(t *testing.T) {
+	base := t.TempDir()
+	agentes := filepath.Join(base, "agentes")
+	if err := os.MkdirAll(agentes, 0750); err != nil {
+		t.Fatalf("erro ao criar dir agentes: %v", err)
+	}
+	esperado := "# Memoria Lucy"
+	if err := os.WriteFile(filepath.Join(agentes, "memoria_lucy.md"), []byte(esperado), 0600); err != nil {
+		t.Fatalf("erro ao gravar arquivo: %v", err)
+	}
+
+	got, err := GetFileContent(base, "agentes/memoria_lucy.md")
+	if err != nil || got != esperado {
+		t.Fatalf("esperava %q sem erro, obteve %q (err=%v)", esperado, got, err)
+	}
+
+	for _, invalido := range []string{"../fora.md", "/etc/passwd", `agentes\memoria_lucy.md`, "../../secret"} {
+		if _, err := GetFileContent(base, invalido); err == nil {
+			t.Errorf("esperava erro para caminho inválido %q", invalido)
+		}
+	}
+}

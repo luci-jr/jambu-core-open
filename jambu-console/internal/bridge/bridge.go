@@ -59,7 +59,7 @@ type Session struct {
 
 // Bridge gerencia a execução headless de agentes e sessões WhatsApp
 type Bridge struct {
-	nexusDir       string
+	jambuDir       string
 	allowedNumbers map[string]bool
 	authToken      string
 	defaultEngine  string
@@ -111,15 +111,15 @@ func getEnvOrDotEnv(key string, dotEnv map[string]string) string {
 }
 
 // NewBridge inicializa o módulo de ponte
-func NewBridge(nexusDir string) *Bridge {
+func NewBridge(jambuDir string) *Bridge {
 	allowed := make(map[string]bool)
-	dotEnv := loadDotEnv(filepath.Join(nexusDir, ".env"))
+	dotEnv := loadDotEnv(filepath.Join(jambuDir, ".env"))
 
 	// Números autorizados vêm só do ambiente ou do .env: nenhum telefone fica no código.
 	// JAMBU_OWNER_WHATSAPP é o dono (destino padrão das respostas).
 	owner := cleanPhoneNumber(getEnvOrDotEnv("JAMBU_OWNER_WHATSAPP", dotEnv))
 	if owner == "" {
-		owner = cleanPhoneNumber(getEnvOrDotEnv("NEXUS_OWNER_WHATSAPP", dotEnv))
+		owner = cleanPhoneNumber(getEnvOrDotEnv("JAMBU_OWNER_WHATSAPP", dotEnv))
 	}
 	if owner != "" {
 		allowed[owner] = true
@@ -133,7 +133,7 @@ func NewBridge(nexusDir string) *Bridge {
 		}
 	}
 
-	sessionsDir := filepath.Join(nexusDir, ".system_generated")
+	sessionsDir := filepath.Join(jambuDir, ".system_generated")
 	_ = os.MkdirAll(sessionsDir, 0755)
 	sessionsPath := filepath.Join(sessionsDir, "whatsapp_sessions.json")
 
@@ -146,7 +146,7 @@ func NewBridge(nexusDir string) *Bridge {
 	evoToken := getEnvOrDotEnv("EVOLUTION_TOKEN", dotEnv)
 
 	b := &Bridge{
-		nexusDir:       nexusDir,
+		jambuDir:       jambuDir,
 		allowedNumbers: allowed,
 		ownerNumber:    owner,
 		authToken:      getEnvOrDotEnv("BRIDGE_AUTH_TOKEN", dotEnv),
@@ -177,7 +177,7 @@ func (b *Bridge) loadSessions() {
 	var loaded map[string]*Session
 	if err := json.Unmarshal(data, &loaded); err == nil {
 		b.sessions = loaded
-		log.Printf("📱 [NEXUS BRIDGE] %d sessões WhatsApp carregadas de %s", len(loaded), b.sessionsFile)
+		log.Printf("📱 [JAMBU BRIDGE] %d sessões WhatsApp carregadas de %s", len(loaded), b.sessionsFile)
 	}
 }
 
@@ -209,7 +209,7 @@ func (b *Bridge) getSession(sender, engine string) *Session {
 
 	// Reinicia a conversa após 6 horas de inatividade
 	if time.Since(sess.LastActive) > 6*time.Hour {
-		log.Printf("⏳ [NEXUS BRIDGE] Sessão de %s expirou (>6h). Iniciando novo contexto.", cleaned)
+		log.Printf("⏳ [JAMBU BRIDGE] Sessão de %s expirou (>6h). Iniciando novo contexto.", cleaned)
 		sess.ConversationID = ""
 		sess.Turns = 0
 	}
@@ -230,7 +230,7 @@ func (b *Bridge) resetSession(sender string) {
 		sess.Turns = 0
 		sess.LastActive = time.Now()
 		b.saveSessionsLocked()
-		log.Printf("🔄 [NEXUS BRIDGE] Sessão de %s resetada com sucesso.", cleaned)
+		log.Printf("🔄 [JAMBU BRIDGE] Sessão de %s resetada com sucesso.", cleaned)
 	}
 }
 
@@ -274,7 +274,7 @@ func (b *Bridge) Execute(ctx context.Context, req Request) (Response, error) {
 	// 1. Verificação de permissões do remetente
 	// Lista vazia = ninguém autorizado (antes, lista vazia liberava todo mundo).
 	if !b.allowedNumbers[sender] {
-		log.Printf("🚫 [NEXUS BRIDGE] Tentativa não autorizada do número: %s", sender)
+		log.Printf("🚫 [JAMBU BRIDGE] Tentativa não autorizada do número: %s", sender)
 		return Response{
 			OK:       false,
 			Sender:   sender,
@@ -303,7 +303,7 @@ func (b *Bridge) Execute(ctx context.Context, req Request) (Response, error) {
 			OK:     true,
 			Sender: sender,
 			Engine: engine,
-			Response: fmt.Sprintf("🌌 *Nexus Lucy Core Online*\n\n• Motor ativo: `%s`\n• Remetente: `%s`\n• Sessão atual: `%s`\n• Turnos acumulados: %d\n• Uptime: 100%% verde no cluster.",
+			Response: fmt.Sprintf("🌌 *Jambu Lucy Core Online*\n\n• Motor ativo: `%s`\n• Remetente: `%s`\n• Sessão atual: `%s`\n• Turnos acumulados: %d\n• Uptime: 100%% verde no cluster.",
 				engine, sender, session.ConversationID, session.Turns),
 			DurationSec: time.Since(start).Seconds(),
 		}, nil
@@ -347,10 +347,10 @@ func (b *Bridge) Execute(ctx context.Context, req Request) (Response, error) {
 		}
 
 		cmd := exec.CommandContext(ctx, binPath, args...)
-		cmd.Dir = b.nexusDir
+		cmd.Dir = b.jambuDir
 		out, err := cmd.CombinedOutput()
 		if err != nil {
-			log.Printf("❌ [NEXUS BRIDGE] Erro ao executar claude: %v (saída: %s)", err, string(out))
+			log.Printf("❌ [JAMBU BRIDGE] Erro ao executar claude: %v (saída: %s)", err, string(out))
 			return Response{
 				OK:          false,
 				Sender:      sender,
@@ -376,14 +376,14 @@ func (b *Bridge) Execute(ctx context.Context, req Request) (Response, error) {
 		}
 
 		cmd := exec.CommandContext(ctx, binPath, args...)
-		cmd.Dir = b.nexusDir
+		cmd.Dir = b.jambuDir
 
 		// Herda variáveis de ambiente locais essenciais
 		cmd.Env = os.Environ()
 
 		out, err := cmd.CombinedOutput()
 		if err != nil {
-			log.Printf("❌ [NEXUS BRIDGE] Erro ao executar agy: %v (saída: %s)", err, string(out))
+			log.Printf("❌ [JAMBU BRIDGE] Erro ao executar agy: %v (saída: %s)", err, string(out))
 			// Fallback: se houver saída de texto mesmo com erro
 			outputText = strings.TrimSpace(string(out))
 			if outputText == "" {
@@ -468,7 +468,7 @@ func (b *Bridge) HandleWhatsApp(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
 	defer cancel()
 
-	log.Printf("📩 [NEXUS BRIDGE] Mensagem recebida de %s: %q", cleanPhoneNumber(req.Sender), req.Text)
+	log.Printf("📩 [JAMBU BRIDGE] Mensagem recebida de %s: %q", cleanPhoneNumber(req.Sender), req.Text)
 
 	res, err := b.Execute(ctx, req)
 	if err != nil {
@@ -935,10 +935,10 @@ func (b *Bridge) HandleAskAndSend(w http.ResponseWriter, r *http.Request) {
 		bgCtx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
 		defer cancel()
 
-		log.Printf("🤖 [NEXUS BRIDGE] Executando Lucy em background para %s: %q", targetReq.Sender, targetReq.Text)
+		log.Printf("🤖 [JAMBU BRIDGE] Executando Lucy em background para %s: %q", targetReq.Sender, targetReq.Text)
 		resp, err := b.Execute(bgCtx, targetReq)
 		if err != nil {
-			log.Printf("❌ [NEXUS BRIDGE] Erro ao executar Lucy em background: %v", err)
+			log.Printf("❌ [JAMBU BRIDGE] Erro ao executar Lucy em background: %v", err)
 			_, _ = b.SendWhatsAppText(bgCtx, targetReq.Sender, fmt.Sprintf("⚠️ [Lucy]: Desculpe, irmão. Tive uma oscilação ao processar: %v", err))
 			return
 		}
@@ -946,9 +946,9 @@ func (b *Bridge) HandleAskAndSend(w http.ResponseWriter, r *http.Request) {
 		if resp.OK && resp.Response != "" {
 			_, sendErr := b.SendWhatsAppText(bgCtx, targetReq.Sender, resp.Response)
 			if sendErr != nil {
-				log.Printf("❌ [NEXUS BRIDGE] Falha ao enviar resposta no WhatsApp: %v", sendErr)
+				log.Printf("❌ [JAMBU BRIDGE] Falha ao enviar resposta no WhatsApp: %v", sendErr)
 			} else {
-				log.Printf("✅ [NEXUS BRIDGE] Resposta do Lucy entregue com sucesso no WhatsApp de %s!", targetReq.Sender)
+				log.Printf("✅ [JAMBU BRIDGE] Resposta do Lucy entregue com sucesso no WhatsApp de %s!", targetReq.Sender)
 			}
 		}
 	}(req)

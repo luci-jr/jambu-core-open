@@ -160,7 +160,7 @@
     function renderWhatsAppSessions() {
       const list = document.getElementById('whatsapp-sessions-list');
       if (!list) return;
-      const isAuth = window.nexusIsAuthenticated;
+      const isAuth = window.jambuIsAuthenticated;
       const keys = Object.keys(whatsappSessionsData || {});
       if (keys.length === 0) {
         list.innerHTML = '<div class="p-4 rounded-xl bg-slate-100 dark:bg-slate-900 text-slate-400 text-xs font-mono">Nenhuma sessão ativa no momento. Envie uma mensagem pelo WhatsApp ou pelo simulador ao lado para abrir o primeiro contexto.</div>';
@@ -197,11 +197,11 @@
     }
 
     async function resetWhatsAppSender(sender) {
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         openAuthModal('Faça login com a senha mestra para gerenciar sessões do WhatsApp.');
         return;
       }
-      const confirmed = await NexusModal.confirm(
+      const confirmed = await JambuModal.confirm(
         'Resetar Contexto WhatsApp',
         `Deseja resetar o contexto de conversa do remetente ${sender}? A conversa recente será zerada e uma nova sessão será iniciada mantendo a memória contínua íntegra.`,
         { type: 'danger', confirmText: 'Resetar Contexto' }
@@ -214,15 +214,15 @@
           body: JSON.stringify({ sender: sender, text: '/reset' })
         });
         const data = await res.json();
-        await NexusModal.alert('Sessão Reiniciada', data.response || 'Sessão resetada com sucesso!', 'success');
+        await JambuModal.alert('Sessão Reiniciada', data.response || 'Sessão resetada com sucesso!', 'success');
         loadWhatsAppTab();
       } catch (err) {
-        await NexusModal.alert('Erro ao Resetar', err.message, 'danger');
+        await JambuModal.alert('Erro ao Resetar', err.message, 'danger');
       }
     }
 
     async function sendRealWhatsAppMessage() {
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         openAuthModal('Acesso restrito: faça login com a senha mestra para disparar mensagens no WhatsApp físico.');
         return;
       }
@@ -237,7 +237,7 @@
       const number = senderInput && senderInput.value.trim() ? senderInput.value.trim() : '559182687350';
       const text = textInput ? textInput.value.trim() : '';
       if (!text) {
-        NexusModal.alert('Campo Obrigatório', 'Digite a mensagem de texto que desejas disparar para o WhatsApp.', 'warning');
+        JambuModal.alert('Campo Obrigatório', 'Digite a mensagem de texto que desejas disparar para o WhatsApp.', 'warning');
         return;
       }
 
@@ -281,7 +281,7 @@
     window.sendRealWhatsAppMessage = sendRealWhatsAppMessage;
 
     async function askLucyAndSendWhatsApp() {
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         openAuthModal('Acesso restrito: faça login com a senha mestra para perguntar ao Lucy com resposta no celular.');
         return;
       }
@@ -296,7 +296,7 @@
       const sender = senderInput && senderInput.value.trim() ? senderInput.value.trim() : '559182687350';
       const text = textInput ? textInput.value.trim() : '';
       if (!text) {
-        NexusModal.alert('Campo Obrigatório', 'Digite a pergunta ou comando que o Lucy deve responder.', 'warning');
+        JambuModal.alert('Campo Obrigatório', 'Digite a pergunta ou comando que o Lucy deve responder.', 'warning');
         return;
       }
 
@@ -347,7 +347,7 @@
     window.askLucyAndSendWhatsApp = askLucyAndSendWhatsApp;
 
     async function sendWhatsAppTestMessage() {
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         openAuthModal('Acesso restrito: faça login com a senha mestra para simular mensagens na tela.');
         return;
       }
@@ -362,7 +362,7 @@
       const sender = senderInput && senderInput.value.trim() ? senderInput.value.trim() : '559182687350';
       const text = textInput ? textInput.value.trim() : '';
       if (!text) {
-        NexusModal.alert('Campo Obrigatório', 'Digite uma mensagem ou comando para simular.', 'warning');
+        JambuModal.alert('Campo Obrigatório', 'Digite uma mensagem ou comando para simular.', 'warning');
         return;
       }
 

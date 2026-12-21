@@ -23,7 +23,7 @@ static gboolean on_key_press(GtkWidget *widget, GdkEventKey *event, gpointer dat
     return FALSE;
 }
 
-static void launch_nexus_window(const char *title, const char *url, const char *icon_path, int width, int height) {
+static void launch_jambu_window(const char *title, const char *url, const char *icon_path, int width, int height) {
     g_set_prgname("jambu-core-console");
     g_set_application_name("Jambu Core Console");
 
@@ -109,5 +109,5 @@ func main() {
 	icon := C.CString("/home/lucivaldo-junior/Documentos/GitHub/projetos/jambu-core/docs/assets/jambu_core_logo.jpg")
 	defer C.free(unsafe.Pointer(icon))
 
-	C.launch_nexus_window(title, url, icon, 1360, 840)
+	C.launch_jambu_window(title, url, icon, 1360, 840)
 }

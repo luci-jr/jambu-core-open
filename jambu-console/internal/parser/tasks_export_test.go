@@ -20,7 +20,7 @@ func TestTasksExportAllFormats(t *testing.T) {
 		t.Fatalf("Erro ao criar tasks dir: %v", err)
 	}
 
-	mockContent := `# 📋 Nexus Tasks
+	mockContent := `# 📋 Jambu Core Tasks
 ## 📌 Backlog Prioritário
 - [ ] **[TASK-01] Primeira Tarefa no Backlog**
   - **Contexto:** Teste do backlog

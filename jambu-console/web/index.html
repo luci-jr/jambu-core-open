@@ -74,7 +74,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="font-bold text-sm sm:text-lg tracking-tight text-slate-900 dark:text-white group-hover:text-amber-500 transition truncate">JAMBU CORE CONSOLE</h1>
-            <span id="jambu-console-version-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-[6px] bg-amber-500/15 text-amber-600 dark:text-amber-400 border-2 border-amber-500/45 shadow-[0_2px_0_0_#0a0806] inline-flex whitespace-nowrap">v3.3.0 Go</span>
+            <span id="jambu-console-version-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-[6px] bg-amber-500/15 text-amber-600 dark:text-amber-400 border-2 border-amber-500/45 shadow-[0_2px_0_0_#0a0806] inline-flex whitespace-nowrap">v3.4.0 Go</span>
             <button id="btn-console-update" type="button" onclick="event.stopPropagation(); applyConsoleUpdate(this)" class="hidden text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/50 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition animate-pulse" title="Nova versão disponível no GitHub Releases — clique para atualizar automaticamente">
               <i data-lucide="download" class="w-3 h-3"></i>
               <span id="btn-console-update-label">Atualizar</span>
@@ -91,10 +91,23 @@
           <span id="val-mem" class="text-emerald-600 dark:text-emerald-400 font-bold">--</span>
         </div>
 
-        <!-- Botão de Refresh / Recarregar Console (À esquerda dos controles de fonte) -->
-        <button onclick="hardRefreshConsole(this)" id="btn-console-refresh" class="p-1.5 sm:p-2 rounded-xl bg-slate-200/80 hover:bg-slate-300/80 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 border border-slate-300/80 dark:border-slate-700/80 transition flex items-center justify-center shrink-0 cursor-pointer group" title="Recarregar Console (F5)">
-          <i data-lucide="rotate-cw" id="icon-console-refresh" class="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:text-amber-500 transition-transform"></i>
-        </button>
+        <!-- Dropdown Global de Refresh / Atualização do Console (À esquerda dos controles de fonte) -->
+        <div class="relative inline-block text-left" id="global-refresh-wrapper">
+          <button type="button" onclick="toggleRefreshMenu(event)" id="btn-console-refresh" class="p-1.5 sm:p-2 rounded-xl bg-slate-200/80 hover:bg-slate-300/80 dark:bg-slate-800/80 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 border border-slate-300/80 dark:border-slate-700/80 transition flex items-center justify-center shrink-0 cursor-pointer group" title="Atualizar (API ou Release Geral)">
+            <i data-lucide="rotate-cw" id="icon-console-refresh" class="w-4 h-4 text-slate-600 dark:text-slate-300 group-hover:text-amber-500 transition-transform"></i>
+          </button>
+          <div id="global-refresh-menu" class="hidden absolute right-0 mt-2 w-56 max-w-[calc(100vw-2.5rem)] rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl z-50 py-1.5 backdrop-blur-md">
+            <div class="px-3 py-1 text-[10px] uppercase font-bold text-slate-400 dark:text-slate-500 tracking-wider border-b border-slate-100 dark:border-slate-800/80 mb-1">Atualização Global</div>
+            <button type="button" onclick="closeRefreshMenu(); hardRefreshConsole(document.getElementById('btn-console-refresh'))" class="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer text-left">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>
+              <span>Recarregar via API (F5)</span>
+            </button>
+            <button type="button" onclick="closeRefreshMenu(); checkAndApplyConsoleUpdate()" class="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer text-left">
+              <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-500 shrink-0"></i>
+              <span>Atualização Geral (Release)</span>
+            </button>
+          </div>
+        </div>
 
         <!-- Controles de Acessibilidade: Tamanho de Fonte (A-, A, A+ / Multiescala progressiva) -->
         <div class="hidden sm:flex items-center gap-1 px-2 py-1 rounded-xl bg-slate-200/80 dark:bg-slate-800/80 border border-slate-300/80 dark:border-slate-700/80 text-xs font-mono font-bold select-none shrink-0 shadow-xs">
@@ -1085,7 +1098,7 @@
             <!-- Ações Rápidas, Busca e Controles Unificados -->
             <div class="flex items-center gap-2 w-full md:w-auto">
               <div class="relative flex-1 md:w-56">
-                <input type="text" id="graph-search" oninput="filterGraphSearch(this.value)" autocomplete="off" name="nexus_search_query_nodes" spellcheck="false" autocorrect="off" autocapitalize="off" data-form-type="other" data-lpignore="true" data-1p-ignore="true" readonly onfocus="this.removeAttribute('readonly')" placeholder="Buscar neurônio ou nó..." class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition">
+                <input type="text" id="graph-search" oninput="filterGraphSearch(this.value)" autocomplete="off" name="jambu_search_query_nodes" spellcheck="false" autocorrect="off" autocapitalize="off" data-form-type="other" data-lpignore="true" data-1p-ignore="true" readonly onfocus="this.removeAttribute('readonly')" placeholder="Buscar neurônio ou nó..." class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-xs font-mono text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:border-brand-500 transition">
                 <i data-lucide="search" class="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-slate-400"></i>
               </div>
               <button onclick="toggleGraphPhysics()" id="btn-graph-physics" class="p-2 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-100/80 dark:bg-slate-800/60 hover:bg-black/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 transition flex items-center justify-center cursor-pointer shrink-0 shadow-xs" title="Pausar / Iniciar órbita estelar retrô">
@@ -1100,7 +1113,7 @@
           <div id="graph-canvas-card" class="lg:order-2 relative w-full h-[46vh] min-h-[290px] sm:h-[380px] lg:h-[calc(100vh-264px)] lg:min-h-[340px] lg:max-h-[620px] rounded-2xl border border-[#3a332a] bg-[#0c0d12] shadow-2xl group">
             <!-- Canvas 2D Retrô com isolamento estrito de overflow -->
             <div class="absolute inset-0 rounded-2xl overflow-hidden">
-              <div id="nexus-3d-graph" class="w-full h-full block cursor-grab active:cursor-grabbing select-none relative z-[1]" style="touch-action: none;"></div>
+              <div id="jambu-3d-graph" class="w-full h-full block cursor-grab active:cursor-grabbing select-none relative z-[1]" style="touch-action: none;"></div>
             </div>
 
             <!-- Painel Flutuante Lateral (HUD): Ampliar, Diminuir e Centralizar (Lado Esquerdo Oposto ao Modal) -->
@@ -1176,7 +1189,7 @@
 
                 <div class="space-y-2 pt-1">
                   <div class="text-[10px] font-mono text-[#a39887] uppercase tracking-wider">Módulos do Núcleo</div>
-                  <button type="button" onclick="window.NexusGraph && window.NexusGraph.focusNodeById('lucy-core', true)" class="group w-full px-3 py-2 rounded-xl bg-[#1c1916] hover:bg-[#28201a] border border-[#352c25] hover:border-[#E0684B]/70 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(224,104,75,0.18)] text-left text-xs font-mono text-[#f3ebd8] hover:text-white flex items-center justify-between transition-all duration-200 cursor-pointer">
+                  <button type="button" onclick="window.JambuGraph && window.JambuGraph.focusNodeById('lucy-core', true)" class="group w-full px-3 py-2 rounded-xl bg-[#1c1916] hover:bg-[#28201a] border border-[#352c25] hover:border-[#E0684B]/70 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(224,104,75,0.18)] text-left text-xs font-mono text-[#f3ebd8] hover:text-white flex items-center justify-between transition-all duration-200 cursor-pointer">
                     <span>⚛️ Inspecionar Jambu Core</span>
                     <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-[#E0684B] group-hover:translate-x-1 transition-transform duration-200"></i>
                   </button>
@@ -1364,12 +1377,12 @@
                   <span>Quadros por Projeto</span>
                   <span class="font-mono text-[9px] text-[#ff914d]" id="projects-menu-count"></span>
                 </div>
-                <div id="kanban-projects-tabs" class="max-h-72 overflow-y-auto no-scrollbar space-y-0.5 px-1"></div>
+                <div id="kanban-projects-tabs" class="max-h-96 overflow-y-auto no-scrollbar space-y-0.5 px-1"></div>
               </div>
             </div>
 
-            <button onclick="openNewTaskModal()" class="btn-action text-xs cursor-pointer flex items-center gap-1.5 border-[#ff914d]/40 text-[#ff914d] hover:bg-[#ff914d]/15 hover:border-[#ff914d] transition-all font-semibold" title="Criar nova tarefa no Kanban">
-              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Nova Tarefa</span>
+            <button id="btn-kanban-primary-action" onclick="handleKanbanPrimaryAction()" class="btn-action text-xs cursor-pointer flex items-center gap-1.5 border-[#ff914d]/40 text-[#ff914d] hover:bg-[#ff914d]/15 hover:border-[#ff914d] transition-all font-semibold" title="Criar nova tarefa no Kanban">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> <span id="label-kanban-primary-action" class="hidden sm:inline">Nova Tarefa</span>
             </button>
             <button onclick="undoKanbanChanges()" id="btn-undo-tasks" disabled class="btn-action text-xs opacity-40 cursor-not-allowed flex items-center gap-1.5 transition-all text-slate-400 border-slate-300/40 dark:border-slate-700/40" title="Nenhuma alteração para desfazer">
               <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Desfazer</span>
@@ -1409,7 +1422,7 @@
         <!-- Grid Responsivo de 6 Fases do Fluxo de Engenharia: Backlog -> A Fazer -> Andamento -> Homologação -> Concluído -> Arquivado -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-3.5">
           <!-- 1. Backlog -->
-          <div class="space-y-3 min-w-0" id="col-wrapper-backlog">
+          <div class="space-y-2.5 min-w-0 rounded-2xl p-2 bg-slate-100/70 dark:bg-[#141210]/75 border border-slate-200/70 dark:border-[#2d241e]/80 flex flex-col self-start" id="col-wrapper-backlog">
             <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-blue-500/10 border border-blue-500/20">
               <span class="text-xs font-bold text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-blue-500"></span> 📌 Backlog
@@ -1421,11 +1434,14 @@
                 </button>
               </div>
             </div>
-            <div id="col-backlog" ondragover="onTaskDragOver(event)" ondragleave="onTaskDragLeave(event)" ondrop="onTaskDrop(event, 'backlog')" class="space-y-3 min-h-[140px] max-h-[580px] overflow-y-auto pr-1 custom-scrollbar transition-all duration-200 rounded-xl p-1"></div>
+            <div id="col-backlog" ondragover="onTaskDragOver(event)" ondragleave="onTaskDragLeave(event)" ondrop="onTaskDrop(event, 'backlog')" class="space-y-2.5 min-h-[100px] max-h-[580px] overflow-y-auto pr-1 custom-scrollbar transition-all duration-200 rounded-xl p-1"></div>
+            <button type="button" onclick="openNewTaskModal('backlog')" class="w-full flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar um cartão
+            </button>
           </div>
 
           <!-- 2. A Fazer (To Do) -->
-          <div class="space-y-3 min-w-0" id="col-wrapper-todo">
+          <div class="space-y-2.5 min-w-0 rounded-2xl p-2 bg-slate-100/70 dark:bg-[#141210]/75 border border-slate-200/70 dark:border-[#2d241e]/80 flex flex-col self-start" id="col-wrapper-todo">
             <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
               <span class="text-xs font-bold text-cyan-600 dark:text-cyan-400 flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-cyan-500"></span> 📋 A Fazer
@@ -1437,11 +1453,14 @@
                 </button>
               </div>
             </div>
-            <div id="col-todo" ondragover="onTaskDragOver(event)" ondragleave="onTaskDragLeave(event)" ondrop="onTaskDrop(event, 'todo')" class="space-y-3 min-h-[140px] max-h-[580px] overflow-y-auto pr-1 custom-scrollbar transition-all duration-200 rounded-xl p-1"></div>
+            <div id="col-todo" ondragover="onTaskDragOver(event)" ondragleave="onTaskDragLeave(event)" ondrop="onTaskDrop(event, 'todo')" class="space-y-2.5 min-h-[100px] max-h-[580px] overflow-y-auto pr-1 custom-scrollbar transition-all duration-200 rounded-xl p-1"></div>
+            <button type="button" onclick="openNewTaskModal('todo')" class="w-full flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar um cartão
+            </button>
           </div>
 
           <!-- 3. Em Andamento (Sprint Atual) -->
-          <div class="space-y-3 min-w-0" id="col-wrapper-in-progress">
+          <div class="space-y-2.5 min-w-0 rounded-2xl p-2 bg-slate-100/70 dark:bg-[#141210]/75 border border-slate-200/70 dark:border-[#2d241e]/80 flex flex-col self-start" id="col-wrapper-in-progress">
             <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20">
               <span class="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-amber-500"></span> 🚀 Em Andamento
@@ -1453,11 +1472,14 @@
                 </button>
               </div>
             </div>
-            <div id="col-in-progress" ondragover="onTaskDragOver(event)" ondragleave="onTaskDragLeave(event)" ondrop="onTaskDrop(event, 'in_progress')" class="space-y-3 min-h-[140px] max-h-[580px] overflow-y-auto pr-1 custom-scrollbar transition-all duration-200 rounded-xl p-1"></div>
+            <div id="col-in-progress" ondragover="onTaskDragOver(event)" ondragleave="onTaskDragLeave(event)" ondrop="onTaskDrop(event, 'in_progress')" class="space-y-2.5 min-h-[100px] max-h-[580px] overflow-y-auto pr-1 custom-scrollbar transition-all duration-200 rounded-xl p-1"></div>
+            <button type="button" onclick="openNewTaskModal('in_progress')" class="w-full flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar um cartão
+            </button>
           </div>
 
           <!-- 4. Em Homologação -->
-          <div class="space-y-3 min-w-0" id="col-wrapper-homologacao">
+          <div class="space-y-2.5 min-w-0 rounded-2xl p-2 bg-slate-100/70 dark:bg-[#141210]/75 border border-slate-200/70 dark:border-[#2d241e]/80 flex flex-col self-start" id="col-wrapper-homologacao">
             <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-purple-500/10 border border-purple-500/20">
               <span class="text-xs font-bold text-purple-600 dark:text-purple-400 flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-purple-500"></span> 🔬 Homologação
@@ -1469,11 +1491,14 @@
                 </button>
               </div>
             </div>
-            <div id="col-homologacao" ondragover="onTaskDragOver(event)" ondragleave="onTaskDragLeave(event)" ondrop="onTaskDrop(event, 'homologacao')" class="space-y-3 min-h-[140px] max-h-[580px] overflow-y-auto pr-1 custom-scrollbar transition-all duration-200 rounded-xl p-1"></div>
+            <div id="col-homologacao" ondragover="onTaskDragOver(event)" ondragleave="onTaskDragLeave(event)" ondrop="onTaskDrop(event, 'homologacao')" class="space-y-2.5 min-h-[100px] max-h-[580px] overflow-y-auto pr-1 custom-scrollbar transition-all duration-200 rounded-xl p-1"></div>
+            <button type="button" onclick="openNewTaskModal('homologacao')" class="w-full flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar um cartão
+            </button>
           </div>
 
           <!-- 5. Concluídas -->
-          <div class="space-y-3 min-w-0" id="col-wrapper-done">
+          <div class="space-y-2.5 min-w-0 rounded-2xl p-2 bg-slate-100/70 dark:bg-[#141210]/75 border border-slate-200/70 dark:border-[#2d241e]/80 flex flex-col self-start" id="col-wrapper-done">
             <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
               <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                 <span class="w-2 h-2 rounded-full bg-emerald-500"></span> ✅ Concluídas
@@ -1485,11 +1510,14 @@
                 </button>
               </div>
             </div>
-            <div id="col-done" ondragover="onTaskDragOver(event)" ondragleave="onTaskDragLeave(event)" ondrop="onTaskDrop(event, 'done')" class="space-y-2.5 min-h-[140px] max-h-[580px] overflow-y-auto pr-1 custom-scrollbar transition-all duration-200 rounded-xl p-1"></div>
+            <div id="col-done" ondragover="onTaskDragOver(event)" ondragleave="onTaskDragLeave(event)" ondrop="onTaskDrop(event, 'done')" class="space-y-2.5 min-h-[100px] max-h-[580px] overflow-y-auto pr-1 custom-scrollbar transition-all duration-200 rounded-xl p-1"></div>
+            <button type="button" onclick="openNewTaskModal('done')" class="w-full flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar um cartão
+            </button>
           </div>
 
           <!-- 6. Arquivado & Descontinuado -->
-          <div class="space-y-3 min-w-0" id="col-wrapper-archived">
+          <div class="space-y-2.5 min-w-0 rounded-2xl p-2 bg-slate-100/70 dark:bg-[#141210]/75 border border-slate-200/70 dark:border-[#2d241e]/80 flex flex-col self-start" id="col-wrapper-archived">
             <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-500/10 border border-slate-500/20">
               <span class="text-xs font-bold text-slate-600 dark:text-slate-400 flex items-center gap-1.5" title="Ideias ou projetos descontinuados ou desistidos">
                 <span class="w-2 h-2 rounded-full bg-slate-500"></span> 🗄️ Descontinuado
@@ -1501,7 +1529,10 @@
                 </button>
               </div>
             </div>
-            <div id="col-archived" ondragover="onTaskDragOver(event)" ondragleave="onTaskDragLeave(event)" ondrop="onTaskDrop(event, 'archived')" class="space-y-2.5 min-h-[140px] max-h-[580px] overflow-y-auto pr-1 custom-scrollbar transition-all duration-200 rounded-xl p-1"></div>
+            <div id="col-archived" ondragover="onTaskDragOver(event)" ondragleave="onTaskDragLeave(event)" ondrop="onTaskDrop(event, 'archived')" class="space-y-2.5 min-h-[100px] max-h-[580px] overflow-y-auto pr-1 custom-scrollbar transition-all duration-200 rounded-xl p-1"></div>
+            <button type="button" onclick="openNewTaskModal('archived')" class="w-full flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-200/70 dark:hover:bg-slate-800/80 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i> Adicionar um cartão
+            </button>
           </div>
         </div>
       </section>
@@ -1682,6 +1713,11 @@
                   <i data-lucide="terminal" class="w-3.5 h-3.5"></i>
                   <span class="hidden md:inline">Claude</span>
                   <span id="term-claude-dot" class="w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-600" title="Claude inativo"></span>
+                </button>
+                <button onclick="toggleOpenCodeService()" id="btn-term-opencode" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 bg-slate-100/50 dark:bg-slate-800/40 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition flex items-center gap-1.5 cursor-pointer" title="Ligar / Desligar OpenCode (Lucy + Nemotron Ultra)">
+                  <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
+                  <span class="hidden md:inline">OpenCode</span>
+                  <span id="term-opencode-dot" class="w-2 h-2 rounded-full bg-slate-400 dark:bg-slate-600" title="OpenCode inativo"></span>
                 </button>
                 <button id="btn-term-swarm" onclick="sendTerminalCommand('docker service ls\n')" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-black/5 dark:hover:bg-white/5 transition flex items-center gap-1.5 cursor-pointer" title="Ver serviços Docker Swarm Locais">
                   <i data-lucide="layers" class="w-3.5 h-3.5"></i>
@@ -2297,7 +2333,7 @@
   </div>
 
   <!-- Modal de Autenticação / Acesso Seguro — Jambu Core Console -->
-  <div id="nexus-auth-modal" onclick="if(event.target === this) closeAuthModal()" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
+  <div id="jambu-auth-modal" onclick="if(event.target === this) closeAuthModal()" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md hidden flex items-center justify-center p-4">
     <div class="max-w-md w-full rounded-2xl flex flex-col overflow-hidden border border-[#4a3728] shadow-[0_20px_60px_rgba(0,0,0,0.85),0_0_28px_rgba(224,104,75,0.18)] bg-[#161412]/98 backdrop-blur-xl text-[#f3ebd8]">
       <!-- Cabeçalho com Identidade Jambu Core -->
       <div class="flex items-center justify-between px-5 py-4 border-b border-[#332922] bg-[#110f0d]/95">
@@ -2469,7 +2505,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Projeto</label>
-            <input type="text" id="task-form-project" list="kanban-project-suggestions" placeholder="Ex: MesaChef, Nexus Console" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#ff914d]" />
+            <input type="text" id="task-form-project" list="kanban-project-suggestions" placeholder="Ex: MesaChef, Jambu Console" class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-900 dark:text-white focus:outline-none focus:border-[#ff914d]" />
             <datalist id="kanban-project-suggestions"></datalist>
           </div>
           <div class="relative" id="task-responsible-wrapper">
@@ -2781,36 +2817,36 @@
     </div>
   </div>
 
-  <!-- Nexus Modal System (Diálogos Premium & Confirmações sem Popups Nativos) -->
-  <div id="nexus-modal-backdrop" onclick="if(event.target === this) document.getElementById('nexus-modal-cancel')?.click()" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md hidden flex items-center justify-center p-4">
-    <div id="nexus-modal-card" class="glass-card max-w-md w-full rounded-2xl flex flex-col overflow-hidden border border-slate-300 dark:border-slate-700/80 shadow-2xl bg-white dark:bg-slate-900/95 text-slate-800 dark:text-slate-100">
+  <!-- Jambu Modal System (Diálogos Premium & Confirmações sem Popups Nativos) -->
+  <div id="jambu-modal-backdrop" onclick="if(event.target === this) document.getElementById('jambu-modal-cancel')?.click()" class="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-md hidden flex items-center justify-center p-4">
+    <div id="jambu-modal-card" class="glass-card max-w-md w-full rounded-2xl flex flex-col overflow-hidden border border-slate-300 dark:border-slate-700/80 shadow-2xl bg-white dark:bg-slate-900/95 text-slate-800 dark:text-slate-100">
       
-      <div id="nexus-modal-header" class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
+      <div id="jambu-modal-header" class="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50">
         <div class="flex items-center gap-2.5">
-          <div id="nexus-modal-icon-box" class="w-7 h-7 rounded-lg flex items-center justify-center bg-brand-500/15 text-brand-600 dark:text-brand-400 border border-brand-500/30">
-            <i data-lucide="help-circle" id="nexus-modal-icon" class="w-4 h-4"></i>
+          <div id="jambu-modal-icon-box" class="w-7 h-7 rounded-lg flex items-center justify-center bg-brand-500/15 text-brand-600 dark:text-brand-400 border border-brand-500/30">
+            <i data-lucide="help-circle" id="jambu-modal-icon" class="w-4 h-4"></i>
           </div>
-          <h3 id="nexus-modal-title" class="font-bold text-slate-900 dark:text-slate-100 text-sm">Título do Diálogo</h3>
+          <h3 id="jambu-modal-title" class="font-bold text-slate-900 dark:text-slate-100 text-sm">Título do Diálogo</h3>
         </div>
-        <button id="nexus-modal-close-x" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg">
+        <button id="jambu-modal-close-x" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
       <div class="p-6 space-y-4">
-        <p id="nexus-modal-msg" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-sans"></p>
+        <p id="jambu-modal-msg" class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-sans"></p>
         
         <!-- Campo de Entrada para Prompt -->
-        <div id="nexus-modal-input-container" class="hidden">
-          <input type="text" id="nexus-modal-input" class="w-full text-xs font-mono px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition shadow-inner" />
+        <div id="jambu-modal-input-container" class="hidden">
+          <input type="text" id="jambu-modal-input" class="w-full text-xs font-mono px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition shadow-inner" />
         </div>
       </div>
 
       <div class="flex items-center justify-end gap-2 px-6 py-4 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-200 dark:border-slate-800">
-        <button id="nexus-modal-cancel" class="px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-black/5 dark:hover:bg-white/5 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+        <button id="jambu-modal-cancel" class="px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-black/5 dark:hover:bg-white/5 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
           Cancelar
         </button>
-        <button id="nexus-modal-confirm" class="px-4 py-2 text-xs font-semibold rounded-lg border border-brand-500/60 hover:border-brand-500 bg-brand-500/10 hover:bg-brand-500/20 text-brand-600 dark:text-brand-300 shadow-xs transition flex items-center gap-1.5 cursor-pointer">
+        <button id="jambu-modal-confirm" class="px-4 py-2 text-xs font-semibold rounded-lg border border-brand-500/60 hover:border-brand-500 bg-brand-500/10 hover:bg-brand-500/20 text-brand-600 dark:text-brand-300 shadow-xs transition flex items-center gap-1.5 cursor-pointer">
           Confirmar
         </button>
       </div>
@@ -2971,13 +3007,13 @@
   </div>
 
   <!-- Rodapé com Destaque Neon no Desenvolvedor e Hover Suave no Resto do Texto -->
-  <footer id="nexus-footer" class="border-t border-slate-200/80 dark:border-slate-800/80 py-2 px-4 text-center text-[11px] text-slate-500 dark:text-slate-400 font-mono cursor-default group">
+  <footer id="jambu-footer" class="shrink-0 mt-auto w-full sticky bottom-0 z-30 bg-[#181512]/90 dark:bg-[#141210]/90 backdrop-blur-sm border-t border-slate-200/80 dark:border-slate-800/80 py-2 px-4 text-center text-[11px] text-slate-500 dark:text-slate-400 font-mono cursor-default group">
     <div class="inline-block">
       <span class="footer-subtle-hover transition-colors duration-200">Jambu Core &copy; 2026 — Desenvolvido por </span><a href="https://www.linkedin.com/in/lucivaldojr" target="_blank" rel="noopener noreferrer" class="neon-user-name" title="Ver Perfil do Desenvolvedor no LinkedIn">Lucivaldo Junior</a><span class="footer-subtle-hover transition-colors duration-200"> • Engenharia de Sistemas &amp; Observabilidade</span>
     </div>
   </footer>
 
-  <!-- 🧠 Módulos JavaScript Arquiteturais do Nexus Console -->
+  <!-- 🧠 Módulos JavaScript Arquiteturais do Jambu Core Console -->
   <script src="js/modules/theme.js?v=3.2.0"></script>
   <script src="js/modules/auth.js?v=3.0.2"></script>
   <script src="js/modules/nav.js?v=3.3.3"></script>

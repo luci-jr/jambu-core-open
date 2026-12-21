@@ -63,8 +63,8 @@ type trelloBoard struct {
 	ShortURL string `json:"shortUrl"`
 }
 
-// LoadConfig carrega TRELLO_API_KEY, TRELLO_TOKEN e TRELLO_BOARD_ID do ambiente ou do .env em nexusDir.
-func LoadConfig(nexusDir string) Config {
+// LoadConfig carrega TRELLO_API_KEY, TRELLO_TOKEN e TRELLO_BOARD_ID do ambiente ou do .env em jambuDir.
+func LoadConfig(jambuDir string) Config {
 	cfg := Config{
 		APIKey:  strings.TrimSpace(os.Getenv("TRELLO_API_KEY")),
 		Token:   strings.TrimSpace(os.Getenv("TRELLO_TOKEN")),
@@ -76,7 +76,7 @@ func LoadConfig(nexusDir string) Config {
 		return cfg
 	}
 
-	envPath := filepath.Join(nexusDir, ".env")
+	envPath := filepath.Join(jambuDir, ".env")
 	raw, err := os.ReadFile(envPath)
 	if err != nil {
 		return cfg
@@ -184,13 +184,13 @@ func (c *Client) doRequest(method, path string, form url.Values, out any) error 
 }
 
 // SyncProjectToTrello sincroniza as tarefas de um projeto (ou "ALL") de tasks/todo.md para o quadro no Trello.
-func SyncProjectToTrello(nexusDir, project string) (SyncResult, error) {
-	cfg := LoadConfig(nexusDir)
-	return SyncProjectWithConfig(nexusDir, project, cfg)
+func SyncProjectToTrello(jambuDir, project string) (SyncResult, error) {
+	cfg := LoadConfig(jambuDir)
+	return SyncProjectWithConfig(jambuDir, project, cfg)
 }
 
 // SyncProjectWithConfig executa a sincronização usando uma Config explícita (útil para testes).
-func SyncProjectWithConfig(nexusDir, project string, cfg Config) (SyncResult, error) {
+func SyncProjectWithConfig(jambuDir, project string, cfg Config) (SyncResult, error) {
 	if strings.TrimSpace(project) == "" || strings.EqualFold(project, "GENERAL") {
 		project = "MesaChef"
 	}
@@ -255,10 +255,10 @@ func SyncProjectWithConfig(nexusDir, project string, cfg Config) (SyncResult, er
 
 	// Garante o cartão de capa com o logotipo do projeto no topo do Backlog
 	if backlogID, ok := sectionToList["backlog"]; ok {
-		client.ensureProjectContextCard(nexusDir, project, backlogID, contextCard, labelMap)
+		client.ensureProjectContextCard(jambuDir, project, backlogID, contextCard, labelMap)
 	}
 
-	tasksData, err := parser.ParseTasks(nexusDir)
+	tasksData, err := parser.ParseTasks(jambuDir)
 	if err != nil {
 		return res, err
 	}
@@ -306,7 +306,7 @@ func SyncProjectWithConfig(nexusDir, project string, cfg Config) (SyncResult, er
 					return res, err
 				}
 				if needsCover {
-					localImg := filepath.Join(nexusDir, strings.TrimPrefix(t.CoverURL, "/"))
+					localImg := filepath.Join(jambuDir, strings.TrimPrefix(t.CoverURL, "/"))
 					_ = client.uploadCardCover(existing.ID, localImg)
 				}
 				res.Updated++
@@ -323,7 +323,7 @@ func SyncProjectWithConfig(nexusDir, project string, cfg Config) (SyncResult, er
 					return res, err
 				}
 				if t.CoverURL != "" && created.ID != "" {
-					localImg := filepath.Join(nexusDir, strings.TrimPrefix(t.CoverURL, "/"))
+					localImg := filepath.Join(jambuDir, strings.TrimPrefix(t.CoverURL, "/"))
 					_ = client.uploadCardCover(created.ID, localImg)
 				}
 				res.Created++
@@ -345,7 +345,7 @@ func buildCardDescription(t parser.TaskItem) string {
 	if t.Context != "" {
 		parts = append(parts, "**Contexto:**\n"+t.Context)
 	}
-	parts = append(parts, "_Sincronizado via Nexus Console_")
+	parts = append(parts, "_Sincronizado via Jambu Core Console_")
 	return strings.Join(parts, "\n\n")
 }
 
@@ -441,9 +441,9 @@ func pickCardLabels(t parser.TaskItem, labelMap map[string]string) []string {
 	return ids
 }
 
-func (c *Client) ensureProjectContextCard(nexusDir, project, backlogListID string, existing *trelloCard, labelMap map[string]string) {
+func (c *Client) ensureProjectContextCard(jambuDir, project, backlogListID string, existing *trelloCard, labelMap map[string]string) {
 	title := fmt.Sprintf("🍽️ Project Context — %s", project)
-	desc := fmt.Sprintf("**Projeto:** %s\n**Stack:** Go 1.22+ • Angular 22 LTS • SQLite WAL (Offline-First)\n\nCartão âncora do projeto sincronizado automaticamente pelo Nexus Console.", project)
+	desc := fmt.Sprintf("**Projeto:** %s\n**Stack:** Go 1.22+ • Angular 22 LTS • SQLite WAL (Offline-First)\n\nCartão âncora do projeto sincronizado automaticamente pelo Jambu Core Console.", project)
 
 	var cardID string
 	if existing != nil {
@@ -467,7 +467,7 @@ func (c *Client) ensureProjectContextCard(nexusDir, project, backlogListID strin
 		cardID = created.ID
 	}
 
-	logoPath := filepath.Join(nexusDir, "jambu-console", "web", "assets", "projects", "mesachef.png")
+	logoPath := filepath.Join(jambuDir, "jambu-console", "web", "assets", "projects", "mesachef.png")
 	if strings.EqualFold(project, "MesaChef") {
 		if _, err := os.Stat(logoPath); err == nil {
 			_ = c.uploadCardCover(cardID, logoPath)

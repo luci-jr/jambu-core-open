@@ -76,8 +76,8 @@ type TaskBlock struct {
 }
 
 // readTodoFile lê todo.md e retorna as linhas
-func readTodoLines(nexusDir string) ([]string, string, error) {
-	todoPath := filepath.Join(nexusDir, "tasks", "todo.md")
+func readTodoLines(jambuDir string) ([]string, string, error) {
+	todoPath := filepath.Join(jambuDir, "tasks", "todo.md")
 	content, err := os.ReadFile(todoPath)
 	if err != nil {
 		return nil, todoPath, err
@@ -142,7 +142,7 @@ func parseTaskBlocks(lines []string) ([]TaskBlock, error) {
 }
 
 // CreateTask adiciona uma nova tarefa ao todo.md
-func CreateTask(nexusDir string, item TaskItem, targetSection string) (*TaskItem, error) {
+func CreateTask(jambuDir string, item TaskItem, targetSection string) (*TaskItem, error) {
 	if strings.TrimSpace(item.Title) == "" {
 		return nil, fmt.Errorf("o título da tarefa não pode estar vazio")
 	}
@@ -157,7 +157,7 @@ func CreateTask(nexusDir string, item TaskItem, targetSection string) (*TaskItem
 		item.ID = strings.ToUpper(strings.TrimSpace(item.ID))
 	}
 
-	lines, todoPath, err := readTodoLines(nexusDir)
+	lines, todoPath, err := readTodoLines(jambuDir)
 	if err != nil {
 		return nil, err
 	}
@@ -226,7 +226,7 @@ func CreateTask(nexusDir string, item TaskItem, targetSection string) (*TaskItem
 }
 
 // MoveTask move uma tarefa de uma coluna/seção para outra
-func MoveTask(nexusDir string, taskID string, targetSection string) error {
+func MoveTask(jambuDir string, taskID string, targetSection string) error {
 	taskID = strings.TrimSpace(taskID)
 	if taskID == "" {
 		return fmt.Errorf("ID da tarefa é obrigatório")
@@ -235,7 +235,7 @@ func MoveTask(nexusDir string, taskID string, targetSection string) error {
 		targetSection = "backlog"
 	}
 
-	lines, todoPath, err := readTodoLines(nexusDir)
+	lines, todoPath, err := readTodoLines(jambuDir)
 	if err != nil {
 		return err
 	}
@@ -316,13 +316,13 @@ func MoveTask(nexusDir string, taskID string, targetSection string) error {
 }
 
 // UpdateTask atualiza os dados de uma tarefa existente (título, contexto, responsável e/ou seção)
-func UpdateTask(nexusDir string, item TaskItem, targetSection string) error {
+func UpdateTask(jambuDir string, item TaskItem, targetSection string) error {
 	taskID := strings.TrimSpace(item.ID)
 	if taskID == "" {
 		return fmt.Errorf("ID da tarefa é obrigatório")
 	}
 
-	lines, todoPath, err := readTodoLines(nexusDir)
+	lines, todoPath, err := readTodoLines(jambuDir)
 	if err != nil {
 		return err
 	}
@@ -434,13 +434,13 @@ func UpdateTask(nexusDir string, item TaskItem, targetSection string) error {
 }
 
 // DeleteTask remove completamente uma tarefa do todo.md
-func DeleteTask(nexusDir string, taskID string) error {
+func DeleteTask(jambuDir string, taskID string) error {
 	taskID = strings.TrimSpace(taskID)
 	if taskID == "" {
 		return fmt.Errorf("ID da tarefa é obrigatório")
 	}
 
-	lines, todoPath, err := readTodoLines(nexusDir)
+	lines, todoPath, err := readTodoLines(jambuDir)
 	if err != nil {
 		return err
 	}

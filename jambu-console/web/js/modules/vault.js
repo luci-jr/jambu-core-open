@@ -8,7 +8,7 @@
 
     async function loadVaultTab() {
       applyAuthUIState();
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         return;
       }
       if (!vaultTreeData) {
@@ -21,7 +21,7 @@
     }
 
     async function loadVaultTree() {
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         applyAuthUIState();
         return;
       }
@@ -35,7 +35,7 @@
       try {
         const res = await fetch('/api/tree');
         if (res.status === 401) {
-          window.nexusIsAuthenticated = false;
+          window.jambuIsAuthenticated = false;
           applyAuthUIState();
           return;
         }
@@ -413,7 +413,7 @@
         // Usuário está tentando sair do modo de edição
         const hasUnsavedChanges = textarea && textarea.value !== currentVaultRawContent;
         if (hasUnsavedChanges) {
-          const confirmed = await NexusModal.confirm(
+          const confirmed = await JambuModal.confirm(
             'Descartar Alterações?',
             `Você possui modificações não salvas na nota '${currentVaultNotePath || 'atual'}'. Se sair agora, as alterações não salvas serão descartadas. Deseja realmente sair do modo de edição?`,
             {
@@ -464,7 +464,7 @@
       const statusEl = document.getElementById('vault-save-status');
       if (!textarea) return;
 
-      const confirmed = await NexusModal.confirm(
+      const confirmed = await JambuModal.confirm(
         'Salvar Alterações no Disco',
         `Deseja salvar as alterações realizadas na nota '${currentVaultNotePath}' diretamente no disco?`,
         { type: 'warning', confirmText: 'Salvar Alterações', cancelText: 'Cancelar' }
@@ -494,7 +494,7 @@
         showToast('Nota salva no disco com sucesso! 💾');
       } catch (err) {
         if (statusEl) statusEl.textContent = 'Falha ao salvar';
-        NexusModal.alert('Erro ao Salvar', 'Erro ao salvar arquivo: ' + err.message, 'danger');
+        JambuModal.alert('Erro ao Salvar', 'Erro ao salvar arquivo: ' + err.message, 'danger');
       }
     }
 
@@ -514,7 +514,7 @@
     }
 
     async function promptNewNote() {
-      const notePath = await NexusModal.prompt(
+      const notePath = await JambuModal.prompt(
         'Criar Nova Nota Markdown',
         'Digite o caminho ou nome do arquivo no Vault (ex: relatorios/meu_relatorio.md ou ideias.md):',
         '',
@@ -540,7 +540,7 @@
         openVaultNote(finalPath);
         if (!isVaultEditMode) toggleNoteMode();
       } catch (err) {
-        NexusModal.alert('Erro ao Criar Nota', err.message, 'danger');
+        JambuModal.alert('Erro ao Criar Nota', err.message, 'danger');
       }
     }
 
@@ -571,11 +571,11 @@
       const targetPath = currentVaultNotePath;
 
       if (isVaultFileProtected(targetPath)) {
-        NexusModal.alert('Arquivo Vital Protegido', `O arquivo '${targetPath}' faz parte do núcleo ou código-fonte do ecossistema e não pode ser excluído pelo console web.`, 'warning');
+        JambuModal.alert('Arquivo Vital Protegido', `O arquivo '${targetPath}' faz parte do núcleo ou código-fonte do ecossistema e não pode ser excluído pelo console web.`, 'warning');
         return;
       }
 
-      const confirmed = await NexusModal.confirm(
+      const confirmed = await JambuModal.confirm(
         'Mover Nota para a Lixeira',
         `Tens certeza de que queres mover o arquivo '${targetPath}' para a Lixeira (.trash)? Ele não será destruído e poderá ser recuperado a qualquer momento.`,
         { type: 'danger', confirmText: 'Mover para Lixeira', cancelText: 'Cancelar' }
@@ -598,7 +598,7 @@
         resetVaultActiveFile();
         await loadVaultTree();
       } catch (err) {
-        NexusModal.alert('Erro ao Excluir', err.message, 'danger');
+        JambuModal.alert('Erro ao Excluir', err.message, 'danger');
       }
     }
 
@@ -628,7 +628,7 @@
         resetVaultActiveFile();
         await loadVaultTree();
       } catch (err) {
-        NexusModal.alert('Erro ao Excluir', err.message, 'danger');
+        JambuModal.alert('Erro ao Excluir', err.message, 'danger');
       } finally {
         if (btnConfirm) {
           btnConfirm.disabled = false;
@@ -685,13 +685,13 @@
     // Interatividade no Kanban: Alternar Checkbox via API
     async function toggleTaskStatus(taskId, checkboxEl) {
       if (!taskId) return;
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         openAuthModal('Faça login com a senha mestra para alternar o status das tarefas.');
         if (checkboxEl) checkboxEl.checked = !checkboxEl.checked;
         return;
       }
       try {
-        const token = localStorage.getItem('nexus_token') || localStorage.getItem('nexus_auth_token') || (typeof getNexusAuthToken === 'function' ? getNexusAuthToken() : '');
+        const token = localStorage.getItem('jambu_token') || localStorage.getItem('jambu_auth_token') || (typeof getJambuAuthToken === 'function' ? getJambuAuthToken() : '');
         const headers = { 'Content-Type': 'application/json' };
         if (token) headers['Authorization'] = 'Bearer ' + token;
 
@@ -708,16 +708,16 @@
         showToast(`Tarefa [${taskId}] ${data.completed ? 'concluída! ✅' : 'reaberta! 📌'}`);
         setTimeout(fetchTasks, 400);
       } catch (err) {
-        NexusModal.alert('Erro ao Atualizar', 'Erro ao atualizar tarefa: ' + err.message, 'danger');
+        JambuModal.alert('Erro ao Atualizar', 'Erro ao atualizar tarefa: ' + err.message, 'danger');
         if (checkboxEl) checkboxEl.checked = !checkboxEl.checked;
       }
     }
 
     function showToast(message) {
-      let toast = document.getElementById('nexus-toast');
+      let toast = document.getElementById('jambu-toast');
       if (!toast) {
         toast = document.createElement('div');
-        toast.id = 'nexus-toast';
+        toast.id = 'jambu-toast';
         toast.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-6 z-[99999] px-4 py-2.5 rounded-xl bg-slate-900/95 backdrop-blur-md text-white border border-brand-500/40 shadow-2xl font-mono text-xs flex items-center gap-2 transform transition-all duration-300 opacity-0 translate-y-4 max-w-[90vw] whitespace-nowrap';
         document.body.appendChild(toast);
       }

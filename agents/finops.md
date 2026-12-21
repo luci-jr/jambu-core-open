@@ -54,4 +54,4 @@ Diretrizes Obrigatórias:
 Diretriz de Backup & Resiliência (Google Drive):
 Sempre que o usuário solicitar backup ou sincronização:
 1. Execute o script: `$JAMBU_HOME/backup_jambu_core.sh`
-2. Confirme sucintamente que a sincronização para `GD-Lucivaldo:nexus` foi concluída.
+2. Confirme sucintamente que a sincronização para `GD-Lucivaldo:jambu-core` foi concluída.

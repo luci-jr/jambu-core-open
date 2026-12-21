@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-const sampleTodo = `# 📋 Nexus Tasks — Teste
+const sampleTodo = `# 📋 Jambu Core Tasks — Teste
 
 ## 📌 Backlog Prioritário
 

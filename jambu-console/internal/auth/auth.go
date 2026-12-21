@@ -71,10 +71,10 @@ type Manager struct {
 
 // New cria o gerenciador. Se nenhuma senha estiver configurada, gera uma e a
 // devolve em geradaAgora para que o chamador a mostre uma única vez.
-func New(nexusDir string) (m *Manager, geradaAgora string, err error) {
+func New(jambuDir string) (m *Manager, geradaAgora string, err error) {
 	m = &Manager{
-		passFile:     filepath.Join(nexusDir, ".console_pass"),
-		sessionsFile: filepath.Join(nexusDir, ".console_sessions.json"),
+		passFile:     filepath.Join(jambuDir, ".console_pass"),
+		sessionsFile: filepath.Join(jambuDir, ".console_sessions.json"),
 		noAuth:       os.Getenv("CONSOLE_NO_AUTH") == "true",
 		sessions:     make(map[string]time.Time),
 		tentativas:   make(map[string]*tentativa),

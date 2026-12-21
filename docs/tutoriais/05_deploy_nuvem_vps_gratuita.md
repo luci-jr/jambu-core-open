@@ -2,7 +2,7 @@
 
 Bem-vindo ao guia de implantação em nuvem do **Jambu Ecosystem (Open Source Edition)**!
 
-Este tutorial ensina como colocar o seu **Nexus Web Console** e ecossistema de governança rodando 24 horas por dia, 7 dias por semana, em uma máquina virtual (VPS) na nuvem, com **HTTPS automático (SSL Let's Encrypt)** e **custo zero** utilizando camadas Always Free.
+Este tutorial ensina como colocar o seu **Jambu Core Web Console** e ecossistema de governança rodando 24 horas por dia, 7 dias por semana, em uma máquina virtual (VPS) na nuvem, com **HTTPS automático (SSL Let's Encrypt)** e **custo zero** utilizando camadas Always Free.
 
 ---
 
@@ -10,7 +10,7 @@ Este tutorial ensina como colocar o seu **Nexus Web Console** e ecossistema de g
 
 1. **Acesso Permanente:** Acesse seu painel executivo de tarefas e métricas de qualquer dispositivo (celular, tablet, notebook) sem precisar deixar seu computador de casa ligado.
 2. **Isolamento e Segurança:** O Traefik v3 gerencia e renova seus certificados SSL automaticamente, blindando o acesso com autenticação e HTTPS.
-3. **Leveza Extrema (< 50MB de RAM):** Como o Nexus é escrito em **Go puro**, ele roda com folga mesmo nas menores instâncias gratuitas da nuvem.
+3. **Leveza Extrema (< 50MB de RAM):** Como o Jambu Core é escrito em **Go puro**, ele roda com folga mesmo nas menores instâncias gratuitas da nuvem.
 
 ---
 
@@ -58,7 +58,7 @@ Para que o Traefik emita o certificado SSL gratuito (HTTPS), você precisa de um
 
 1. Acesse o gerenciador de DNS do seu domínio (ex: Cloudflare, Registro.br, GoDaddy).
 2. Crie um apontamento do tipo **A**:
-   * **Nome:** `nexus` (ou `@` se for domínio raiz).
+   * **Nome:** `jambu` (ou `@` se for domínio raiz).
    * **Conteúdo / IPv4:** `IP_PUBLICO_DA_SUA_VPS`.
    * **TTL:** Automático ou 2 minutos.
    * *(Se usar Cloudflare, deixe inicialmente a nuvem Cinza / DNS Only para a primeira emissão do SSL).*
@@ -69,8 +69,8 @@ Para que o Traefik emita o certificado SSL gratuito (HTTPS), você precisa de um
 
 ### Passo 1: Clonar o Repositório
 ```bash
-git clone https://github.com/luci-jr/nexus-open.git
-cd nexus-open
+git clone https://github.com/luci-jr/jambu-core-open.git
+cd jambu-core-open
 ```
 
 ### Passo 2: Configurar o Arquivo de Ambiente
@@ -85,7 +85,7 @@ nano .env
 Preencha os valores:
 ```env
 # Seu domínio configurado no DNS:
-NEXUS_DOMAIN=nexus.seudominio.com
+JAMBU_DOMAIN=jambu.seudominio.com
 
 # Seu e-mail real para o Let's Encrypt:
 ACME_EMAIL=seu-email@dominio.com
@@ -95,7 +95,7 @@ CONSOLE_USER=admin
 CONSOLE_PASSWORD=sua_senha_super_segura_aqui
 
 PORT=8090
-NEXUS_ENV=production
+JAMBU_ENV=production
 ```
 *(Salve com `Ctrl + O`, `Enter` e saia com `Ctrl + X`)*.
 
@@ -108,34 +108,34 @@ docker compose up -d
 
 O Docker irá:
 1. Baixar o **Traefik v3**.
-2. Compilar o container ultra-leve do **Nexus Web Console**.
+2. Compilar o container ultra-leve do **Jambu Core Web Console**.
 3. Gerar o certificado SSL criptografado automaticamente.
 
 ### Passo 4: Verificar a Saúde dos Serviços
 ```bash
 docker compose ps
 ```
-Você verá os dois containers (`nexus-traefik` e `jambu-console`) com status `Up`.
+Você verá os dois containers (`jambu-traefik` e `jambu-console`) com status `Up`.
 
 ---
 
 ## 🔒 5. Acessando seu Console Seguro
 
 Abra o navegador e acerte o endereço:
-👉 `https://nexus.seudominio.com`
+👉 `https://jambu.seudominio.com`
 
 * O Traefik redirecionará automaticamente qualquer chamada HTTP para HTTPS seguro.
 * Digite seu usuário e senha configurados no `.env`.
-* Pronto! Seu **Nexus Web Console** está no ar 24/7 com telemetria, squad de copilotos e governança no bolso!
+* Pronto! Seu **Jambu Core Web Console** está no ar 24/7 com telemetria, squad de copilotos e governança no bolso!
 
 ---
 
 ## 🔄 6. Como Atualizar no Futuro
 
-Quando novas versões do Nexus forem lançadas, atualizar é imediato:
+Quando novas versões do Jambu Core forem lançadas, atualizar é imediato:
 
 ```bash
-cd ~/nexus-open
+cd ~/jambu-core-open
 git pull origin main
 cd deploy
 docker compose build --no-cache jambu-console

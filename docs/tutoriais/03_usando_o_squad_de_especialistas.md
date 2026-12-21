@@ -43,7 +43,7 @@ Neste guia, você aprenderá como acionar cada especialista e como orquestrar o 
 
 ## 🔄 O Fluxo de Engenharia: Spec-Driven Development
 
-Para evitar desperdício de tempo e código mal planejado (*scope drift*), o Nexus adota o ciclo formal de engenharia em 5 etapas:
+Para evitar desperdício de tempo e código mal planejado (*scope drift*), o Jambu Core adota o ciclo formal de engenharia em 5 etapas:
 
 ```text
 [1. Alinhamento Socrático] ──> [2. Especificação & DoD] ──> [3. TDD (Testes Primeiro)]

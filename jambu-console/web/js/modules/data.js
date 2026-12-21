@@ -121,8 +121,8 @@
 
     async function refreshTasks(manual = false) {
       if (manual && pendingTaskMovesMap && pendingTaskMovesMap.size > 0) {
-        if (window.NexusModal && typeof window.NexusModal.confirm === 'function') {
-          const confirmDiscard = await NexusModal.confirm(
+        if (window.JambuModal && typeof window.JambuModal.confirm === 'function') {
+          const confirmDiscard = await JambuModal.confirm(
             'Descartar alterações?',
             'Você possui movimentações de tarefas que ainda não foram salvas. Deseja descartar essas alterações e recarregar o quadro?',
             { confirmText: 'Descartar e Atualizar', cancelText: 'Manter Alterações', type: 'warning' }
@@ -427,16 +427,16 @@
     window.updateKanbanActionsState = updateKanbanActionsState;
 
     function getTaskAuthHeaders() {
-      const token = localStorage.getItem('nexus_token') || localStorage.getItem('nexus_auth_token') || (typeof getNexusAuthToken === 'function' ? getNexusAuthToken() : '');
+      const token = localStorage.getItem('jambu_token') || localStorage.getItem('jambu_auth_token') || (typeof getJambuAuthToken === 'function' ? getJambuAuthToken() : '');
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = 'Bearer ' + token;
       return headers;
     }
 
-    let activeKanbanProject = localStorage.getItem('nexus_kanban_project') || 'GENERAL';
+    let activeKanbanProject = localStorage.getItem('jambu_kanban_project') || 'ALL';
     let projectsMenuCloseTimer = null;
 
-    const GENERAL_PROJECTS = new Set(['Geral', 'Jambu Core', 'Nexus Ecosystem', 'Infra & Cloud']);
+    const GENERAL_PROJECTS = new Set(['Geral', 'Jambu Core', 'Jambu Core', 'Infra & Cloud']);
 
     function getTaskProject(t) {
       return (t && t.project && t.project.trim()) ? t.project.trim() : 'Geral';
@@ -538,8 +538,8 @@
       const allProjectsList = Object.keys(stats).sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
       if (activeKanbanProject !== 'ALL' && activeKanbanProject !== 'GENERAL' && !stats[activeKanbanProject]) {
-        activeKanbanProject = 'GENERAL';
-        localStorage.setItem('nexus_kanban_project', 'GENERAL');
+        activeKanbanProject = 'ALL';
+        localStorage.setItem('jambu_kanban_project', 'ALL');
       }
 
       const datalist = document.getElementById('kanban-project-suggestions');
@@ -564,6 +564,19 @@
 
       const countBadge = document.getElementById('projects-menu-count');
       if (countBadge) countBadge.textContent = `${dedicatedProjects.length} ativos`;
+
+      // Atualiza botão principal da toolbar conforme o quadro ativo
+      const primaryBtn = document.getElementById('btn-kanban-primary-action');
+      const primaryLabel = document.getElementById('label-kanban-primary-action');
+      if (primaryBtn && primaryLabel) {
+        if (activeKanbanProject === 'ALL') {
+          primaryLabel.textContent = 'Novo Projeto';
+          primaryBtn.title = 'Criar novo projeto / quadro no Kanban';
+        } else {
+          primaryLabel.textContent = 'Nova Tarefa';
+          primaryBtn.title = 'Criar nova tarefa neste quadro';
+        }
+      }
 
       const makeItem = (key, icon, label, total, done) => {
         const isActive = activeKanbanProject === key;
@@ -593,12 +606,41 @@
           html += makeItem(p, icon, p, stats[p].total, stats[p].done);
         });
       }
+      html += `<div class="my-1 border-t border-slate-100 dark:border-slate-800/80"></div>
+        <button type="button" onclick="openNewProjectModal()" class="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-semibold text-[#ff914d] hover:bg-[#ff914d]/10 transition cursor-pointer">
+          <span>＋</span>
+          <span>Novo Projeto / Quadro</span>
+        </button>`;
       container.innerHTML = html;
     }
 
+    function handleKanbanPrimaryAction() {
+      if (activeKanbanProject === 'ALL') {
+        openNewProjectModal();
+      } else {
+        openNewTaskModal();
+      }
+    }
+    window.handleKanbanPrimaryAction = handleKanbanPrimaryAction;
+
+    function openNewProjectModal() {
+      const menu = document.getElementById('kanban-projects-menu');
+      if (menu) menu.classList.add('hidden');
+      openNewTaskModal('backlog');
+      const titleEl = document.getElementById('task-modal-title');
+      if (titleEl) titleEl.innerText = 'Novo Projeto / Quadro Kanban';
+      const projInput = document.getElementById('task-form-project');
+      if (projInput) {
+        projInput.value = '';
+        projInput.placeholder = 'Ex: Meu Novo Projeto';
+        setTimeout(() => projInput.focus(), 60);
+      }
+    }
+    window.openNewProjectModal = openNewProjectModal;
+
     function selectKanbanProject(proj) {
       activeKanbanProject = proj || 'GENERAL';
-      localStorage.setItem('nexus_kanban_project', activeKanbanProject);
+      localStorage.setItem('jambu_kanban_project', activeKanbanProject);
       const menu = document.getElementById('kanban-projects-menu');
       if (menu) menu.classList.add('hidden');
       renderProjectTabs();
@@ -701,12 +743,48 @@
         bgClass: 'bg-[#141210]'
       };
 
+      const normKey = key.toLowerCase();
       if (key === 'MesaChef') {
         defaults = {
           coverImg: '/assets/projects/mesachef.png',
           title: 'Project Context — MesaChef',
           subtitle: 'Go 1.22+ • Angular 22 • SQLite WAL',
           bgClass: 'bg-[#0e141b]'
+        };
+      } else if (normKey.includes('egua') || normKey.includes('égua')) {
+        defaults = {
+          coverImg: '/assets/projects/egua_mano_gamer.jpg',
+          title: key,
+          subtitle: 'Games • Comunidade • Esports',
+          bgClass: 'bg-[#141210]'
+        };
+      } else if (normKey.includes('infra') || normKey.includes('cloud')) {
+        defaults = {
+          coverImg: '/assets/projects/infra_cloud.jpg',
+          title: key,
+          subtitle: 'Docker Swarm • Traefik • Cloud',
+          bgClass: 'bg-[#0f161b]'
+        };
+      } else if (normKey.includes('erp')) {
+        defaults = {
+          coverImg: '/assets/projects/jambu_erp.jpg',
+          title: key,
+          subtitle: 'Gestão • Estoque • Fiscal',
+          bgClass: 'bg-[#101816]'
+        };
+      } else if (normKey.includes('zap')) {
+        defaults = {
+          coverImg: '/assets/projects/jambu_zap.jpg',
+          title: key,
+          subtitle: 'Go Nativo • WhatsApp Desktop',
+          bgClass: 'bg-[#0f1814]'
+        };
+      } else if (normKey.includes('sama')) {
+        defaults = {
+          coverImg: '/assets/projects/samauma_tech.jpg',
+          title: key,
+          subtitle: 'Engenharia • IA • Solopreneur',
+          bgClass: 'bg-[#141210]'
         };
       } else if (key !== 'GENERAL') {
         defaults = {
@@ -810,7 +888,56 @@
     }
 
     function getProjectCoverCardHTML() {
-      if (activeKanbanProject === 'ALL') return '';
+      if (activeKanbanProject === 'ALL') {
+        const allFlat = getAllTasksFlat();
+        const doneSet = new Set(((typeof lastTasksData !== 'undefined' && lastTasksData && lastTasksData.done) ? lastTasksData.done : []).map(t => t.id));
+        const byProject = {};
+        allFlat.forEach(t => {
+          const p = getTaskProject(t);
+          if (!byProject[p]) byProject[p] = { total: 0, done: 0 };
+          byProject[p].total++;
+          if (doneSet.has(t.id) || t.completed) byProject[p].done++;
+        });
+        const keys = Object.keys(byProject).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+        if (keys.length === 0) return '';
+        return keys.map(proj => {
+          const st = byProject[proj];
+          const pct = st.total > 0 ? Math.round((st.done / st.total) * 100) : 0;
+          const meta = getProjectCardMeta(proj);
+          const safeProj = proj.replace(/'/g, "\\'");
+          const coverImg = meta.coverImg || 'assets/jambu_core_logo.jpg';
+          const bgClass = meta.bgClass || 'bg-[#141210]';
+          const titleClean = (meta.title || proj).replace(/^Projeto\s*[—–-]\s*/i, '');
+          return `
+            <div ondblclick="selectKanbanProject('${safeProj}')" title="Duplo clique para abrir o quadro ${titleClean}" class="glass-card rounded-xl overflow-hidden border border-[#E0684B]/30 hover:border-[#E0684B] shadow-sm mb-2 cursor-pointer transition group relative select-none">
+              <div class="w-full h-16 ${bgClass} flex items-center justify-center p-2 border-b border-[#332922]">
+                <img src="${coverImg}" alt="${titleClean}" class="h-11 w-11 rounded-lg object-cover border border-[#E0684B]/40 shadow-md group-hover:scale-105 transition-transform duration-300" onerror="this.style.display='none'" />
+              </div>
+              <div class="p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[10px] font-mono uppercase tracking-wider text-[#E0684B] font-semibold">Projeto</span>
+                  <span class="text-[10px] font-mono text-slate-400">${pct}%</span>
+                </div>
+                <p class="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between gap-1.5 group-hover:text-[#E0684B] transition">
+                  <span class="truncate">${titleClean}</span>
+                  <button type="button" onclick="event.stopPropagation(); selectKanbanProject('${safeProj}')" class="text-[10px] text-slate-400 hover:text-[#E0684B] shrink-0 cursor-pointer">Abrir ↗</button>
+                </p>
+                <div class="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
+                  <span class="whitespace-nowrap">${st.done}/${st.total} concluídas</span>
+                  <span class="truncate text-right">${meta.subtitle || ''}</span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full bg-gradient-to-r from-[#E0684B] to-emerald-500 transition-all duration-300" style="width:${pct}%"></div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('') + `
+          <button type="button" onclick="openNewProjectModal()" class="w-full mb-2 py-2 px-3 rounded-xl border border-dashed border-[#ff914d]/50 text-[#ff914d] hover:bg-[#ff914d]/10 text-xs font-semibold transition cursor-pointer">
+            ＋ Novo Projeto / Quadro
+          </button>
+        `;
+      }
       const all = filterTasksByActiveProject(getAllTasksFlat());
       const doneCount = all.filter(t => t.completed).length;
       const pct = all.length > 0 ? Math.round((doneCount / all.length) * 100) : 0;
@@ -1100,7 +1227,7 @@
         return;
       }
 
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         if (typeof openAuthModal === 'function') {
           openAuthModal('Faça login com a senha mestra para mover tarefas no Kanban.');
         } else {
@@ -1170,7 +1297,7 @@
         return;
       }
 
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         if (typeof openAuthModal === 'function') {
           openAuthModal('Faça login com a senha mestra para salvar as alterações do Kanban.');
         } else {
@@ -1231,8 +1358,8 @@
         pendingTaskMovesMap.clear();
         updateKanbanActionsState();
 
-        if (window.NexusModal && typeof window.NexusModal.alert === 'function') {
-          await NexusModal.alert(
+        if (window.JambuModal && typeof window.JambuModal.alert === 'function') {
+          await JambuModal.alert(
             'Alterações Salvas!',
             `As alterações no Kanban (${count} tarefa${count > 1 ? 's movimentadas' : ' movimentada'}) foram salvas e sincronizadas com sucesso com o repositório.`,
             'success'
@@ -1263,7 +1390,7 @@
     }
 
     function openNewTaskModal(defaultSection = 'backlog') {
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         if (typeof openAuthModal === 'function') {
           openAuthModal('Faça login com a senha mestra para criar tarefas.');
         }
@@ -1290,7 +1417,7 @@
     window.openNewTaskModal = openNewTaskModal;
 
     function openEditTaskModal(taskId) {
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         if (typeof openAuthModal === 'function') {
           openAuthModal('Faça login com a senha mestra para editar tarefas.');
         }
@@ -1377,14 +1504,14 @@
     window.submitSaveTask = submitSaveTask;
 
     async function deleteTaskPrompt(taskId) {
-      if (!window.nexusIsAuthenticated) {
+      if (!window.jambuIsAuthenticated) {
         if (typeof openAuthModal === 'function') {
           openAuthModal('Faça login com a senha mestra para excluir tarefas.');
         }
         return;
       }
-      if (window.NexusModal && typeof NexusModal.confirm === 'function') {
-        const ok = await NexusModal.confirm(
+      if (window.JambuModal && typeof JambuModal.confirm === 'function') {
+        const ok = await JambuModal.confirm(
           'Excluir Tarefa',
           `Tens certeza que queres excluir definitivamente a tarefa [${taskId}] de tasks/todo.md?`,
           'danger'
@@ -1543,8 +1670,8 @@
         const bDone = document.getElementById('badge-done');
         if (bDone) bDone.innerText = doneCount;
         const bArchived = document.getElementById('badge-archived');
-        if (window.NexusGraph && typeof window.NexusGraph.syncCompletedTasks === 'function') {
-          window.NexusGraph.syncCompletedTasks();
+        if (window.JambuGraph && typeof window.JambuGraph.syncCompletedTasks === 'function') {
+          window.JambuGraph.syncCompletedTasks();
         }
         if (bArchived) bArchived.innerText = archivedCount;
         const tCount = document.getElementById('task-count');
@@ -1677,7 +1804,7 @@
         document.getElementById('adr-modal').classList.remove('hidden');
         if (window.lucide) lucide.createIcons();
       } catch (e) {
-        NexusModal.alert('Erro ao Carregar', 'Falha ao carregar o arquivo da ADR.', 'danger');
+        JambuModal.alert('Erro ao Carregar', 'Falha ao carregar o arquivo da ADR.', 'danger');
       }
     }
 
@@ -2049,7 +2176,7 @@
 
       showToast('Enviando arquivo anexado... ⏳');
       try {
-        const token = localStorage.getItem('nexus_token') || localStorage.getItem('nexus_auth_token') || '';
+        const token = localStorage.getItem('jambu_token') || localStorage.getItem('jambu_auth_token') || '';
         const headers = {};
         if (token) headers['Authorization'] = 'Bearer ' + token;
 
@@ -2255,12 +2382,70 @@
     }
     window.toggleExportMenu = toggleExportMenu;
 
+    function toggleRefreshMenu(event) {
+      if (event) {
+        event.stopPropagation();
+      }
+      const menu = document.getElementById('global-refresh-menu');
+      if (menu) {
+        menu.classList.toggle('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+    window.toggleRefreshMenu = toggleRefreshMenu;
+
+    function closeRefreshMenu() {
+      const menu = document.getElementById('global-refresh-menu');
+      if (menu) menu.classList.add('hidden');
+    }
+    window.closeRefreshMenu = closeRefreshMenu;
+
+    async function checkAndApplyConsoleUpdate() {
+      const btn = document.getElementById('btn-console-refresh');
+      const icon = document.getElementById('icon-console-refresh');
+      if (icon) icon.classList.add('animate-spin');
+      try {
+        const token = typeof getJambuAuthToken === 'function' ? getJambuAuthToken() : '';
+        const res = await fetch('/api/updater/status', {
+          headers: token ? { 'Authorization': 'Bearer ' + token } : {}
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          alert('Não foi possível verificar atualizações: ' + (data.error || 'erro desconhecido'));
+          return;
+        }
+        if (!data.update_available) {
+          alert(`Você já está na última versão (${data.current_version}). Recarregando console via API...`);
+          if (typeof hardRefreshConsole === 'function') hardRefreshConsole(btn);
+          return;
+        }
+        const ok = confirm(`Nova versão disponível: ${data.latest_version} (atual: ${data.current_version}).\n\nDeseja baixar (SHA-256 verificado), aplicar e reiniciar o Jambu Console agora?`);
+        if (!ok) return;
+        const headerBtn = document.getElementById('btn-console-update') || btn;
+        if (typeof applyConsoleUpdate === 'function') {
+          await applyConsoleUpdate(headerBtn);
+        }
+      } catch (err) {
+        alert('Erro ao consultar atualização: ' + err.message);
+      } finally {
+        if (icon) icon.classList.remove('animate-spin');
+      }
+    }
+    window.checkAndApplyConsoleUpdate = checkAndApplyConsoleUpdate;
+
     document.addEventListener('click', (e) => {
       const menu = document.getElementById('export-tasks-menu');
       const btn = document.getElementById('btn-export-tasks');
       if (menu && !menu.classList.contains('hidden')) {
         if (!menu.contains(e.target) && (!btn || !btn.contains(e.target))) {
           menu.classList.add('hidden');
+        }
+      }
+      const rMenu = document.getElementById('global-refresh-menu');
+      const rBtn = document.getElementById('btn-console-refresh');
+      if (rMenu && !rMenu.classList.contains('hidden')) {
+        if (!rMenu.contains(e.target) && (!rBtn || !rBtn.contains(e.target))) {
+          rMenu.classList.add('hidden');
         }
       }
       const respWrapper = document.getElementById('task-responsible-wrapper');

@@ -10,16 +10,16 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"syscall"
 	"time"
 
-	"github.com/creack/pty"
 	"github.com/gorilla/websocket"
+	"github.com/luci-jr/jambu-console/internal/localpty"
 )
 
 const (
@@ -41,6 +41,7 @@ func resolveToken(tokenFlag string) string {
 	// Tenta ler .console_pass do repositório local
 	home, _ := os.UserHomeDir()
 	candidatePaths := []string{
+		filepath.Join(home, "Documents/GitHub/projetos/jambu-core/.console_pass"),
 		filepath.Join(home, "Documentos/GitHub/projetos/jambu-core/.console_pass"),
 		filepath.Join(home, ".console_pass"),
 	}
@@ -56,7 +57,7 @@ func resolveToken(tokenFlag string) string {
 }
 
 func main() {
-	serverURL := flag.String("url", DefaultEndpoint, "URL WebSocket do túnel do Nexus Console")
+	serverURL := flag.String("url", DefaultEndpoint, "URL WebSocket do túnel do Jambu Core Console")
 	token := flag.String("token", "", "Token / Senha Mestra de autenticação")
 	shellPath := flag.String("shell", "", "Shell a ser executado (padrão: $SHELL ou /bin/bash)")
 	flag.Parse()
@@ -65,6 +66,13 @@ func main() {
 	if masterToken == "" {
 		log.Fatal("Nenhuma credencial encontrada. Use -token, JAMBU_CORE_AUTH_TOKEN ou um arquivo .console_pass.")
 	}
+
+	releaseLock, err := acquireSingleInstanceLock("Local\\JambuCoreAgentSingleton")
+	if err != nil {
+		log.Printf("ℹ️ [JAMBU CORE AGENT] %v. Encerrando instância duplicada.", err)
+		return
+	}
+	defer releaseLock()
 
 	log.Printf("🌌 [JAMBU CORE AGENT v%s] Inicializando agente reverso de terminal local...", AgentVersion)
 	log.Printf("🔗 [JAMBU CORE AGENT] Servidor alvo: %s", *serverURL)
@@ -80,7 +88,7 @@ func main() {
 	}()
 
 	selectedShell := *shellPath
-	if selectedShell == "" {
+	if selectedShell == "" && runtime.GOOS != "windows" {
 		selectedShell = os.Getenv("SHELL")
 		if selectedShell == "" {
 			selectedShell = "/bin/bash"
@@ -89,7 +97,7 @@ func main() {
 
 	homeDir, err := os.UserHomeDir()
 	if err != nil {
-		homeDir = "/tmp"
+		homeDir = os.TempDir()
 	}
 
 	// Loop infinito de reconexão resiliente
@@ -134,32 +142,28 @@ func runSession(rawURL, token, shell, homeDir string) error {
 
 	var wsWriteMu sync.Mutex
 
-	// Inicia o shell local com PTY
-	cmd := exec.Command(shell, "--login")
-	cmd.Dir = homeDir
-	cmd.Env = append(os.Environ(),
+	var args []string
+	if runtime.GOOS != "windows" && shell != "" {
+		args = []string{"--login"}
+	}
+	env := append(os.Environ(),
 		"TERM=xterm-256color",
 		"COLORTERM=truecolor",
 		"JAMBU_CORE_NODE=local",
 	)
 
-	ptyFile, err := pty.Start(cmd)
+	ptySess, err := localpty.Start(shell, args, homeDir, env, 120, 30)
 	if err != nil {
 		return fmt.Errorf("falha ao iniciar PTY local: %w", err)
 	}
 	defer func() {
-		_ = ptyFile.Close()
-		if cmd.Process != nil {
-			_ = cmd.Process.Kill()
-		}
+		_ = ptySess.Close()
 	}()
-
-	_ = pty.Setsize(ptyFile, &pty.Winsize{Rows: 30, Cols: 120})
 
 	var once sync.Once
 	closeAll := func() {
 		once.Do(func() {
-			_ = ptyFile.Close()
+			_ = ptySess.Close()
 			_ = conn.Close()
 		})
 	}
@@ -191,7 +195,7 @@ func runSession(rawURL, token, shell, homeDir string) error {
 		defer closeAll()
 		buf := make([]byte, 4096)
 		for {
-			n, err := ptyFile.Read(buf)
+			n, err := ptySess.Read(buf)
 			if err != nil {
 				if err != io.EOF {
 					log.Printf("ℹ️ [JAMBU CORE AGENT] PTY stdout encerrado: %v", err)
@@ -226,14 +230,14 @@ func runSession(rawURL, token, shell, homeDir string) error {
 					continue
 				}
 				if ctrl.Type == "resize" && ctrl.Cols > 0 && ctrl.Rows > 0 {
-					_ = pty.Setsize(ptyFile, &pty.Winsize{Rows: ctrl.Rows, Cols: ctrl.Cols})
+					_ = ptySess.Resize(ctrl.Cols, ctrl.Rows)
 					continue
 				}
 			}
 		}
 
 		if msgType == websocket.BinaryMessage || msgType == websocket.TextMessage {
-			if _, err := ptyFile.Write(p); err != nil {
+			if _, err := ptySess.Write(p); err != nil {
 				return err
 			}
 		}
