@@ -8,10 +8,9 @@
 
 ### *A Versão Aberta da Plataforma de Engenharia, MCP Server e Squad de Especialistas em Go Nativo*
 
-<p>
-  <a href="README.md"><img src="https://img.shields.io/badge/LANG-ENGLISH-24292F?style=for-the-badge&logo=googletranslate&logoColor=white" alt="English" /></a>
-  &nbsp;
-  <a href="README.pt-BR.md"><img src="https://img.shields.io/badge/LANG-PORTUGU%C3%8AS%20(BR)-009C3B?style=for-the-badge&logo=googletranslate&logoColor=white" alt="Português (BR)" /></a>
+<p align="right">
+  <a href="README.md"><img src="https://raw.githubusercontent.com/luci-jr/luci-jr/main/assets/profile/lang-en-idle.svg" width="118" alt="English" /></a>
+  <a href="README.pt-BR.md"><img src="https://raw.githubusercontent.com/luci-jr/luci-jr/main/assets/profile/lang-pt-active.svg" width="118" alt="Português (BR)" /></a>
 </p>
 
 [![CI](https://github.com/luci-jr/jambu-core-open/actions/workflows/ci.yml/badge.svg)](https://github.com/luci-jr/jambu-core-open/actions/workflows/ci.yml)
