@@ -64,6 +64,7 @@ func main() {
 	tools.RegistrarToolsADR(s, paths)
 	tools.RegistrarToolsFatos(s, paths)
 	tools.RegistrarToolsFatosLifecycle(s, paths)
+	tools.RegistrarToolsLembretes(s, paths)
 	tools.RegistrarToolFTS(s, paths)
 	tools.RegistrarToolsCapsuleBrief(s, paths)
 	tools.RegistrarToolVault(s, paths)

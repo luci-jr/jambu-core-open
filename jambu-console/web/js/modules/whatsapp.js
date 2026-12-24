@@ -2,6 +2,60 @@
     // PONTE HEADLESS WHATSAPP ↔ LUCY CORE
     // ==========================================
     let whatsappSessionsData = {};
+    const waLatencySamples = [];
+
+    function updateWhatsAppLatencyUI(ms) {
+      waLatencySamples.push(ms);
+      if (waLatencySamples.length > 20) waLatencySamples.shift();
+      const avg = Math.round(waLatencySamples.reduce((a, b) => a + b, 0) / waLatencySamples.length);
+      const elLast = document.getElementById('wa-latency-ms');
+      const elAvg = document.getElementById('wa-latency-avg');
+      if (elLast) elLast.textContent = `${ms} ms`;
+      if (elAvg) elAvg.textContent = `${avg} ms`;
+    }
+
+    async function loadWhatsAppConfig() {
+      try {
+        const res = await fetch('/api/ponte/config', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const cfg = data.config || {};
+        const input = document.getElementById('wa-allowlist-input');
+        const selfChk = document.getElementById('wa-self-chat-only');
+        if (input && Array.isArray(cfg.allow_list)) {
+          input.value = cfg.allow_list.join(', ');
+        }
+        if (selfChk) {
+          selfChk.checked = Boolean(cfg.self_chat_only);
+        }
+      } catch (_) {}
+    }
+
+    async function saveWhatsAppConfig() {
+      const input = document.getElementById('wa-allowlist-input');
+      const selfChk = document.getElementById('wa-self-chat-only');
+      const allowList = (input ? input.value : '')
+        .split(',')
+        .map(s => s.trim())
+        .filter(Boolean);
+      const selfChatOnly = Boolean(selfChk && selfChk.checked);
+      try {
+        const res = await fetch('/api/ponte/config', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ allow_list: allowList, self_chat_only: selfChatOnly }),
+        });
+        if (!res.ok) {
+          showToast('Erro ao salvar configuração do WhatsApp (faça login).', 'error');
+          return;
+        }
+        showToast('Configuração de Allowlist e modo "Comigo Mesmo" salva.');
+      } catch (_) {
+        showToast('Falha ao salvar configuração do WhatsApp.', 'error');
+      }
+    }
+    window.saveWhatsAppConfig = saveWhatsAppConfig;
 
     function setWhatsAppPrompt(txt) {
       const area = document.getElementById('whatsapp-test-text');
@@ -48,8 +102,11 @@
 
     async function loadWhatsAppTab() {
       try {
-        // Status da Ponte & Socket Evolution Go
+        // Status da Ponte & Socket Evolution Go (com medição real de latência)
+        const t0 = performance.now();
         const resStatus = await fetch('/api/ponte/status');
+        updateWhatsAppLatencyUI(Math.max(1, Math.round(performance.now() - t0)));
+        loadWhatsAppConfig();
         if (resStatus.ok) {
           const status = await resStatus.json();
           const badge = document.getElementById('bridge-status-badge');

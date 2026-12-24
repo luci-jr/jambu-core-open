@@ -238,7 +238,7 @@
             <div>
               <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#f7f0e2] transition-all duration-300 group-hover:text-[#ffe394]">Jambu Core Console</h2>
               <p class="text-xs sm:text-base text-[#b8ab98] mt-1.5 max-w-3xl mx-auto leading-relaxed">
-                Seu centro de comando pessoal para planejar, construir e documentar projetos em tempo real — reunindo <span class="text-[#f3ebd8] font-medium">mapa neural vivo</span>, <span class="text-[#f3ebd8] font-medium">gestão de tarefas</span>, <span class="text-[#f3ebd8] font-medium">base de conhecimento</span>, <span class="text-[#f3ebd8] font-medium">estúdio criativo</span> e <span class="text-[#f3ebd8] font-medium">operações</span> em um único lugar leve e privado.
+                Seu centro de comando local-first para engenheiros e agentes de IA — reunindo <span class="text-[#f3ebd8] font-medium">memória viva bi-temporal</span>, <span class="text-[#f3ebd8] font-medium">grafo de impacto</span>, <span class="text-[#f3ebd8] font-medium">busca FTS5</span>, <span class="text-[#f3ebd8] font-medium">gestão de tarefas</span> e <span class="text-[#f3ebd8] font-medium">operações</span> em um único lugar leve, versionado em Git e privado.
               </p>
             </div>
           </div>
@@ -1113,10 +1113,14 @@
             </div>
           </div>
 
-          <!-- Layout 2 Colunas: Painel Lateral Fixo (Esquerda) + Topologia Neural (Direita) -->
-          <div id="graph-cockpit-wrapper" class="grid grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[390px_minmax(0,1fr)] gap-3 items-stretch">
+          <!-- Layout 2 Colunas Redimensionável: Painel Lateral (Esquerda) + Divisória Arrastável + Topologia Neural (Direita) -->
+          <div id="graph-cockpit-wrapper" class="grid grid-cols-1 lg:grid-cols-[var(--cortex-sidebar-w,370px)_10px_minmax(0,1fr)] gap-3 lg:gap-1 items-stretch">
+          <!-- Divisória Arrastável (Desktop) -->
+          <div id="cortex-resizer" class="hidden lg:flex lg:order-2 items-center justify-center cursor-col-resize select-none group rounded-lg transition-colors hover:bg-amber-500/15" title="Arraste para redimensionar o painel (duplo clique para restaurar)">
+            <div class="w-1 h-16 rounded-full bg-[#c9b99e]/70 dark:bg-[#493b2d] group-hover:bg-[#E0684B] transition-colors"></div>
+          </div>
           <!-- Contêiner da Topologia Neural Retrô (Carta Estelar Vintage 2D) -->
-          <div id="graph-canvas-card" class="lg:order-2 relative w-full h-[46vh] min-h-[290px] sm:h-[380px] lg:h-[calc(100vh-264px)] lg:min-h-[340px] lg:max-h-[620px] rounded-2xl border border-[#3a332a] bg-[#0c0d12] shadow-2xl group">
+          <div id="graph-canvas-card" class="lg:order-3 relative w-full h-[46vh] min-h-[290px] sm:h-[380px] lg:h-[calc(100vh-264px)] lg:min-h-[340px] lg:max-h-[620px] rounded-2xl border border-[#3a332a] bg-[#0c0d12] shadow-2xl group">
             <!-- Canvas 2D Retrô com isolamento estrito de overflow -->
             <div class="absolute inset-0 rounded-2xl overflow-hidden">
               <div id="jambu-3d-graph" class="w-full h-full block cursor-grab active:cursor-grabbing select-none relative z-[1]" style="touch-action: none;"></div>
@@ -1928,6 +1932,23 @@
             <button onclick="refreshWhatsAppTab(true)" id="btn-refresh-whatsapp" class="px-3.5 py-2 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-black/5 dark:hover:bg-white/5 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer" title="Atualizar status da ponte e sessões">
               <i data-lucide="refresh-cw" id="icon-refresh-whatsapp" class="w-3.5 h-3.5"></i> Atualizar Status
             </button>
+          </div>
+        </div>
+
+        <!-- Allowlist, Modo Comigo Mesmo e Latência da Ponte -->
+        <div class="retro-card p-3.5 rounded-2xl flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 min-w-0">
+            <label for="wa-allowlist-input" class="text-[11px] font-mono font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 shrink-0">Allowlist:</label>
+            <input id="wa-allowlist-input" type="text" placeholder="Ex: 5591999999999, 5591888888888" class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-[#c9b99e] dark:border-slate-700 text-xs font-mono text-[#2b231b] dark:text-slate-200 placeholder:text-[#786855] dark:placeholder:text-slate-500 focus:outline-none focus:border-emerald-500" />
+            <label class="inline-flex items-center gap-1.5 text-xs font-mono text-slate-700 dark:text-slate-200 shrink-0 cursor-pointer select-none">
+              <input id="wa-self-chat-only" type="checkbox" class="rounded border-slate-400 text-emerald-600 focus:ring-emerald-500" />
+              <span>Só comigo mesmo</span>
+            </label>
+            <button type="button" onclick="saveWhatsAppConfig()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-mono font-bold transition cursor-pointer shrink-0">Salvar</button>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-mono shrink-0 border-t lg:border-t-0 lg:border-l border-slate-300/60 dark:border-slate-800 pt-2 lg:pt-0 lg:pl-3">
+            <span class="text-slate-500 dark:text-slate-400">Latência: <strong id="wa-latency-ms" class="text-emerald-700 dark:text-emerald-400">-- ms</strong></span>
+            <span class="text-slate-500 dark:text-slate-400">Média: <strong id="wa-latency-avg" class="text-amber-700 dark:text-amber-400">-- ms</strong></span>
           </div>
         </div>
 
@@ -3043,6 +3064,7 @@
   <script src="js/modules/data.js?v=3.4.1"></script>
   <script src="js/modules/neural_engine.js?v=3.2.1"></script>
   <script src="js/modules/conflicts.js?v=3.4.0"></script>
+  <script src="js/modules/resizer.js?v=3.4.3"></script>
   <script src="js/modules/app.js?v=3.2.1"></script>
 </body>
 </html>

@@ -1012,6 +1012,54 @@ func main() {
 	mux.HandleFunc("GET /api/ponte/status", requireAuth(bridgeHandler.HandleStatus))
 	mux.HandleFunc("POST /api/ponte/whatsapp/qrcode", requireAuth(bridgeHandler.HandleWhatsAppQR))
 	mux.HandleFunc("GET /api/ponte/sessions", requireAuth(bridgeHandler.HandleSessions))
+	mux.HandleFunc("GET /api/ponte/config", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		cfgPath := filepath.Clean(filepath.Join(jambuDir, "agentes", "whatsapp_config.json"))
+		cfg := map[string]interface{}{
+			"allow_list":     []string{},
+			"self_chat_only": false,
+		}
+		if raw, err := os.ReadFile(cfgPath); err == nil {
+			_ = json.Unmarshal(raw, &cfg)
+		}
+		jsonResponse(w, map[string]interface{}{"ok": true, "config": cfg}, http.StatusOK)
+	}))
+	mux.HandleFunc("POST /api/ponte/config", requireAuth(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			AllowList    []string `json:"allow_list"`
+			SelfChatOnly bool     `json:"self_chat_only"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 16*1024)).Decode(&body); err != nil {
+			jsonResponse(w, map[string]string{"error": "JSON inválido"}, http.StatusBadRequest)
+			return
+		}
+		limpa := make([]string, 0, len(body.AllowList))
+		for _, num := range body.AllowList {
+			n := strings.TrimSpace(num)
+			if n != "" {
+				limpa = append(limpa, n)
+			}
+		}
+		cfg := map[string]interface{}{
+			"allow_list":     limpa,
+			"self_chat_only": body.SelfChatOnly,
+			"updated_at":     time.Now().UTC().Format(time.RFC3339),
+		}
+		raw, err := json.MarshalIndent(cfg, "", "  ")
+		if err != nil {
+			jsonResponse(w, map[string]string{"error": "erro ao serializar config"}, http.StatusInternalServerError)
+			return
+		}
+		cfgPath := filepath.Clean(filepath.Join(jambuDir, "agentes", "whatsapp_config.json"))
+		if err := os.MkdirAll(filepath.Dir(cfgPath), 0750); err != nil {
+			jsonResponse(w, map[string]string{"error": "erro ao criar diretório"}, http.StatusInternalServerError)
+			return
+		}
+		if err := os.WriteFile(cfgPath, raw, 0600); err != nil {
+			jsonResponse(w, map[string]string{"error": "erro ao salvar config"}, http.StatusInternalServerError)
+			return
+		}
+		jsonResponse(w, map[string]interface{}{"ok": true, "config": cfg}, http.StatusOK)
+	}))
 
 	// 💻 Módulo 2: Terminal Web Interativo (PTY + WebSocket) e Túnel Reverso PC Local
 	termHandler := terminal.NewHandler(jambuDir, authMgr.Authorized)
