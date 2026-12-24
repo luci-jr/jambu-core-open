@@ -8,9 +8,54 @@ package main
 #include <gdk/gdkkeysyms.h>
 #include <webkit2/webkit2.h>
 #include <stdlib.h>
+#include <string.h>
 
 static void destroy_window(GtkWidget *widget, gpointer data) {
     gtk_main_quit();
+}
+
+static gboolean is_external_http_uri(const char *uri) {
+    if (!uri) return FALSE;
+    if (strncmp(uri, "http://", 7) != 0 && strncmp(uri, "https://", 8) != 0) return FALSE;
+    if (strncmp(uri, "http://localhost:8090", 21) == 0) return FALSE;
+    if (strncmp(uri, "http://127.0.0.1:8090", 21) == 0) return FALSE;
+    return TRUE;
+}
+
+static gboolean on_decide_policy(WebKitWebView *webview, WebKitPolicyDecision *decision, WebKitPolicyDecisionType decision_type, gpointer data) {
+    GtkWindow *window = GTK_WINDOW(data);
+    if (decision_type == WEBKIT_POLICY_DECISION_TYPE_NEW_WINDOW_ACTION ||
+        decision_type == WEBKIT_POLICY_DECISION_TYPE_NAVIGATION_ACTION) {
+        WebKitNavigationPolicyDecision *nav_decision = WEBKIT_NAVIGATION_POLICY_DECISION(decision);
+        WebKitNavigationAction *nav_action = webkit_navigation_policy_decision_get_navigation_action(nav_decision);
+        WebKitURIRequest *req = webkit_navigation_action_get_request(nav_action);
+        const char *uri = webkit_uri_request_get_uri(req);
+
+        if (is_external_http_uri(uri)) {
+            GError *err = NULL;
+            gtk_show_uri_on_window(window, uri, GDK_CURRENT_TIME, &err);
+            if (err) {
+                g_error_free(err);
+            }
+            webkit_policy_decision_ignore(decision);
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+static GtkWidget* on_create_webview(WebKitWebView *webview, WebKitNavigationAction *nav_action, gpointer data) {
+    GtkWindow *window = GTK_WINDOW(data);
+    WebKitURIRequest *req = webkit_navigation_action_get_request(nav_action);
+    const char *uri = webkit_uri_request_get_uri(req);
+    if (is_external_http_uri(uri)) {
+        GError *err = NULL;
+        gtk_show_uri_on_window(window, uri, GDK_CURRENT_TIME, &err);
+        if (err) {
+            g_error_free(err);
+        }
+    }
+    return NULL;
 }
 
 static gboolean on_key_press(GtkWidget *widget, GdkEventKey *event, gpointer data) {
@@ -49,6 +94,8 @@ static void launch_jambu_window(const char *title, const char *url, const char *
     webkit_web_view_set_background_color(WEBKIT_WEB_VIEW(webview), &bg_color);
     gtk_container_add(GTK_CONTAINER(window), webview);
     g_signal_connect(window, "key-press-event", G_CALLBACK(on_key_press), webview);
+    g_signal_connect(webview, "decide-policy", G_CALLBACK(on_decide_policy), window);
+    g_signal_connect(webview, "create", G_CALLBACK(on_create_webview), window);
 
     WebKitSettings *settings = webkit_web_view_get_settings(WEBKIT_WEB_VIEW(webview));
     webkit_settings_set_enable_developer_extras(settings, TRUE);

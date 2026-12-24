@@ -15,7 +15,7 @@
   <!-- Módulos da Topologia Neural Retrô (Carta Estelar Vintage 2D) -->
   <script src="js/config.js?v=retro7"></script>
   <script src="js/telemetry.js?v=retro7"></script>
-  <script src="js/graph.js?v=brainA28"></script>
+  <script src="js/graph.js?v=brainA31"></script>
 
   <!-- Terminal Web com xterm.js -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css" />
@@ -59,7 +59,7 @@
     }
   </script>
   <!-- 🎨 Folha de Estilos Modular do Jambu Core Console -->
-  <link rel="stylesheet" href="css/style.css?v=3.3.2">
+  <link rel="stylesheet" href="css/style.css?v=3.4.4">
 </head>
 <body class="min-h-screen flex flex-col antialiased text-slate-800 dark:text-slate-100 selection:bg-brand-500 selection:text-white">
 
@@ -74,7 +74,7 @@
         <div class="min-w-0">
           <div class="flex items-center gap-2">
             <h1 class="font-bold text-sm sm:text-lg tracking-tight text-slate-900 dark:text-white group-hover:text-amber-500 transition truncate">JAMBU CORE CONSOLE</h1>
-            <span id="jambu-console-version-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-[6px] bg-amber-500/15 text-amber-600 dark:text-amber-400 border-2 border-amber-500/45 shadow-[0_2px_0_0_#0a0806] inline-flex whitespace-nowrap">v3.4.0 Go</span>
+            <span id="jambu-console-version-badge" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-[6px] bg-amber-500/15 text-amber-600 dark:text-amber-400 border-2 border-amber-500/45 shadow-[0_2px_0_0_#0a0806] inline-flex whitespace-nowrap">v3.4.2 Go</span>
             <button id="btn-console-update" type="button" onclick="event.stopPropagation(); applyConsoleUpdate(this)" class="hidden text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/50 inline-flex items-center gap-1 whitespace-nowrap cursor-pointer transition animate-pulse" title="Nova versão disponível no GitHub Releases — clique para atualizar automaticamente">
               <i data-lucide="download" class="w-3 h-3"></i>
               <span id="btn-console-update-label">Atualizar</span>
@@ -84,6 +84,12 @@
       </div>
 
       <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
+        <!-- Botão da Fila de Conflitos Bi-Temporais (ADR 0011 / ADR 0012) -->
+        <button id="btn-facts-conflicts" type="button" onclick="openConflictsModal()" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-200/80 dark:bg-[#1a1714] border border-slate-300/80 dark:border-[#3d362d] hover:border-amber-500/70 text-[11px] font-mono font-semibold text-slate-700 dark:text-[#f3ebd8] cursor-pointer transition shrink-0 inline-flex" title="Fila de conflitos pendentes de aprovação humana">
+          <span>Conflitos:</span>
+          <span id="facts-conflicts-count" class="font-bold">0</span>
+        </button>
+
         <!-- Indicador ao vivo de Memória RAM / Heap no Cabeçalho -->
         <div id="header-mem-pill" onclick="switchTab('tab-services')" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-200/80 dark:bg-[#1a1714] border border-slate-300/80 dark:border-[#3d362d] hover:border-[#ff914d]/70 text-[11px] font-mono font-semibold text-slate-700 dark:text-[#f3ebd8] cursor-pointer transition shrink-0" title="Consumo de Memória em tempo real (clique para abrir Infra Swarm)">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
@@ -1117,7 +1123,7 @@
             </div>
 
             <!-- Painel Flutuante Lateral (HUD): Ampliar, Diminuir e Centralizar (Lado Esquerdo Oposto ao Modal) -->
-            <div class="absolute top-4 left-4 flex flex-col gap-1.5 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-xl border border-slate-700/60 shadow-lg z-20">
+            <div id="graph-controls" class="absolute top-4 left-4 flex flex-col gap-1.5 bg-slate-900/85 backdrop-blur-md p-1.5 rounded-xl border border-slate-700/60 shadow-lg z-20">
               <button onclick="zoomGraph(0.8)" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition cursor-pointer" title="Ampliar visão (Zoom in)">
                 <i data-lucide="plus" class="w-4 h-4"></i>
               </button>
@@ -1176,14 +1182,14 @@
                   </div>
                 </div>
 
-                <div class="p-2.5 rounded-xl bg-[#1a1714] border border-[#2f2620] space-y-1.5">
-                  <div class="flex items-center justify-between text-[10px] font-mono text-[#a39887] uppercase tracking-wider">
+                <div id="cortex-memory-card" class="p-2.5 rounded-xl bg-[#faf3e6] dark:bg-[#1a1714] border border-[#c9b99e] dark:border-[#2f2620] space-y-1.5 shadow-sm">
+                  <div class="flex items-center justify-between text-[10px] font-mono text-[#5c4e3d] dark:text-[#a39887] font-semibold uppercase tracking-wider">
                     <span>Memória do Sistema</span>
-                    <span id="telemetry-heap" class="text-cyan-400 font-bold">-- MB</span>
+                    <span id="telemetry-heap" class="text-cyan-700 dark:text-cyan-400 font-bold">-- MB</span>
                   </div>
                   <div class="flex items-center justify-between text-xs font-mono">
-                    <span id="telemetry-ram-host" class="font-bold text-emerald-400">--</span>
-                    <span id="telemetry-swap-host" class="text-[11px] text-amber-400">Swap: --</span>
+                    <span id="telemetry-ram-host" class="font-bold text-emerald-700 dark:text-emerald-400">--</span>
+                    <span id="telemetry-swap-host" class="text-[11px] font-semibold text-amber-700 dark:text-amber-400">Swap: --</span>
                   </div>
                 </div>
 
@@ -1357,7 +1363,7 @@
         <div class="flex items-center justify-between gap-3 flex-wrap p-2.5 rounded-2xl bg-slate-200/80 dark:bg-slate-900/80 border border-slate-300/80 dark:border-slate-800 shadow-xs">
           <div class="relative w-full sm:w-auto sm:flex-1 min-w-0 sm:min-w-[260px]">
             <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400"></i>
-            <input type="text" id="kanban-search" autocomplete="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" name="kanban_filter_query_prevent_autofill" oninput="filterKanbanTasks()" placeholder="Filtrar tarefas por título, ID ou tag..." class="w-full pl-9 pr-8 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-brand-500 font-medium" />
+            <input type="text" id="kanban-search" autocomplete="off" autocapitalize="off" spellcheck="false" data-form-type="other" data-lpignore="true" name="kanban_filter_query_prevent_autofill" oninput="filterKanbanTasks()" placeholder="Filtrar tarefas por título, ID ou tag..." class="w-full pl-9 pr-8 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-[#c9b99e] dark:border-slate-700 text-xs text-[#2b231b] dark:text-slate-200 placeholder:text-[#786855] dark:placeholder:text-slate-400 focus:outline-none focus:border-brand-500 font-medium" />
             <button id="btn-clear-kanban-search" onclick="clearKanbanSearch()" class="hidden absolute right-2.5 top-2 text-slate-400 hover:text-slate-600 dark:hover:text-white p-0.5 cursor-pointer" title="Limpar busca">
               <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
@@ -1384,10 +1390,10 @@
             <button id="btn-kanban-primary-action" onclick="handleKanbanPrimaryAction()" class="btn-action text-xs cursor-pointer flex items-center gap-1.5 border-[#ff914d]/40 text-[#ff914d] hover:bg-[#ff914d]/15 hover:border-[#ff914d] transition-all font-semibold" title="Criar nova tarefa no Kanban">
               <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> <span id="label-kanban-primary-action" class="hidden sm:inline">Nova Tarefa</span>
             </button>
-            <button onclick="undoKanbanChanges()" id="btn-undo-tasks" disabled class="btn-action text-xs opacity-40 cursor-not-allowed flex items-center gap-1.5 transition-all text-slate-400 border-slate-300/40 dark:border-slate-700/40" title="Nenhuma alteração para desfazer">
+            <button onclick="undoKanbanChanges()" id="btn-undo-tasks" disabled class="btn-action text-xs opacity-75 cursor-not-allowed flex items-center gap-1.5 transition-all text-[#6b5c49] dark:text-slate-400 border-[#c9b99e] dark:border-slate-700/60" title="Nenhuma alteração para desfazer">
               <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i> <span class="hidden sm:inline">Desfazer</span>
             </button>
-            <button onclick="saveKanbanChanges()" id="btn-save-tasks" disabled class="btn-action text-xs opacity-40 cursor-not-allowed flex items-center gap-1.5 transition-all font-semibold text-slate-400 border-slate-300/40 dark:border-slate-700/40" title="Nenhuma alteração pendente">
+            <button onclick="saveKanbanChanges()" id="btn-save-tasks" disabled class="btn-action text-xs opacity-75 cursor-not-allowed flex items-center gap-1.5 transition-all font-semibold text-[#6b5c49] dark:text-slate-400 border-[#c9b99e] dark:border-slate-700/60" title="Nenhuma alteração pendente">
               <i data-lucide="save" id="icon-save-tasks" class="w-3.5 h-3.5"></i> <span id="label-save-tasks">Salvar Alterações</span>
             </button>
             
@@ -3006,6 +3012,17 @@
     </div>
   </div>
 
+  <!-- Modal da Fila de Conflitos Bi-Temporais (ADR 0011 / ADR 0012) -->
+  <div id="facts-conflicts-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4" onclick="if(event.target===this)closeConflictsModal()">
+    <div class="w-full max-w-lg rounded-2xl bg-slate-900 border border-slate-700 shadow-2xl overflow-hidden">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800">
+        <h3 class="text-xs font-mono font-bold uppercase tracking-wider text-amber-300">Fila de Conflitos Bi-Temporais</h3>
+        <button type="button" onclick="closeConflictsModal()" class="text-slate-400 hover:text-white text-xs font-mono cursor-pointer px-2 py-0.5 rounded hover:bg-slate-800">Fechar</button>
+      </div>
+      <div id="facts-conflicts-body" class="p-4 space-y-3 max-h-[65vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
   <!-- Rodapé com Destaque Neon no Desenvolvedor e Hover Suave no Resto do Texto -->
   <footer id="jambu-footer" class="shrink-0 mt-auto w-full sticky bottom-0 z-30 bg-[#181512]/90 dark:bg-[#141210]/90 backdrop-blur-sm border-t border-slate-200/80 dark:border-slate-800/80 py-2 px-4 text-center text-[11px] text-slate-500 dark:text-slate-400 font-mono cursor-default group">
     <div class="inline-block">
@@ -3023,8 +3040,9 @@
   <script src="js/modules/sites.js?v=2.2.34"></script>
   <script src="js/modules/vault.js?v=3.0.4"></script>
   <script src="js/modules/terminal.js?v=2.2.34"></script>
-  <script src="js/modules/data.js?v=3.2.1"></script>
+  <script src="js/modules/data.js?v=3.4.1"></script>
   <script src="js/modules/neural_engine.js?v=3.2.1"></script>
+  <script src="js/modules/conflicts.js?v=3.4.0"></script>
   <script src="js/modules/app.js?v=3.2.1"></script>
 </body>
 </html>

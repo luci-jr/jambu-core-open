@@ -1104,3 +1104,17 @@ html:not(.dark) #header-mem-pill {
 html:not(.dark) #header-mem-pill #val-mem {
   color: #047857 !important;
 }
+
+/* === Controles flutuantes do Grafo no Tema Claro (v3.4.3) === */
+html:not(.dark) #graph-controls {
+  background: rgba(255, 248, 236, 0.94) !important;
+  border-color: #9c866b !important;
+  box-shadow: 0 3px 0 0 rgba(92, 78, 61, 0.28) !important;
+}
+html:not(.dark) #graph-controls button {
+  color: #2b231b !important;
+}
+html:not(.dark) #graph-controls button:hover {
+  background-color: #efe2ca !important;
+  color: #9a3412 !important;
+}

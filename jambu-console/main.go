@@ -22,7 +22,7 @@ import (
 	"github.com/luci-jr/jambu-console/internal/updater"
 )
 
-var ConsoleVersion = "3.4.0"
+var ConsoleVersion = "3.4.2"
 
 //go:embed web/*
 var webFS embed.FS

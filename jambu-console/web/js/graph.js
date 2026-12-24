@@ -769,7 +769,8 @@ window.JambuGraph = (function() {
       ctx.stroke();
 
       // Micro terminal sináptico delicado na ponta do dendrito
-      ctx.fillStyle = hexToRgba('#fff7df', 0.35 + fireBoost * 0.35);
+      const lightTheme = !document.documentElement.classList.contains('dark');
+      ctx.fillStyle = lightTheme ? hexToRgba('#3d2f22', 0.45 + fireBoost * 0.30) : hexToRgba('#fff7df', 0.35 + fireBoost * 0.35);
       ctx.beginPath();
       ctx.arc(ex, ey, Math.max(0.4, r * 0.075), 0, Math.PI * 2);
       ctx.fill();
@@ -777,17 +778,18 @@ window.JambuGraph = (function() {
     ctx.restore();
 
     // 3. Corpo celular (Soma) com borda vintage de gravura + núcleo luminoso
+    const lightTheme = !document.documentElement.classList.contains('dark');
     const somaR = r * 0.70;
     const somaGrad = ctx.createRadialGradient(-somaR * 0.2, -somaR * 0.2, 0, 0, 0, somaR);
-    somaGrad.addColorStop(0.0, '#fffdf5');
+    somaGrad.addColorStop(0.0, lightTheme ? '#fffaf0' : '#fffdf5');
     somaGrad.addColorStop(0.45, colorHex);
-    somaGrad.addColorStop(1.0, hexToRgba(colorHex, 0.75));
+    somaGrad.addColorStop(1.0, lightTheme ? hexToRgba('#2b231b', 0.72) : hexToRgba(colorHex, 0.75));
     ctx.fillStyle = somaGrad;
     ctx.beginPath();
     ctx.arc(0, 0, somaR, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = hexToRgba('#fff7e2', 0.60);
+    ctx.strokeStyle = lightTheme ? hexToRgba('#3d2f22', 0.65) : hexToRgba('#fff7e2', 0.60);
     ctx.lineWidth = isCore ? 1.15 : 0.75;
     ctx.stroke();
 
@@ -796,7 +798,7 @@ window.JambuGraph = (function() {
       ctx.save();
       ctx.rotate(now * 0.00025);
       ctx.setLineDash([3, 5]);
-      ctx.strokeStyle = 'rgba(255, 228, 152, 0.38)';
+      ctx.strokeStyle = lightTheme ? 'rgba(146, 84, 14, 0.55)' : 'rgba(255, 228, 152, 0.38)';
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       ctx.arc(0, 0, r * 1.85, 0, Math.PI * 2);
@@ -808,7 +810,7 @@ window.JambuGraph = (function() {
       ctx.save();
       ctx.rotate(-now * 0.0006);
       ctx.setLineDash([4, 4]);
-      ctx.strokeStyle = hexToRgba('#ffe394', 0.90);
+      ctx.strokeStyle = lightTheme ? hexToRgba('#b45309', 0.90) : hexToRgba('#ffe394', 0.90);
       ctx.lineWidth = 1.35;
       ctx.beginPath();
       ctx.arc(0, 0, r * 1.72, 0, Math.PI * 2);
@@ -867,8 +869,9 @@ window.JambuGraph = (function() {
       }
     }
 
-    // 1. Fundo de prancha anatômica vintage + Malha Sináptica Profunda exclusiva da topologia neural
-    ctx.fillStyle = '#090807';
+    // 1. Fundo de prancha anatômica vintage responsivo ao tema (Escuro Estelar / Claro Pergaminho)
+    const isLight = !document.documentElement.classList.contains('dark');
+    ctx.fillStyle = isLight ? '#f6eedf' : '#090807';
     ctx.fillRect(0, 0, width, height);
 
     if (bgMeshLoaded && bgMeshImg && bgMeshImg.naturalWidth > 0) {
@@ -880,7 +883,7 @@ window.JambuGraph = (function() {
       const dx = (width - dw) * 0.5;
       const dy = (height - dh) * 0.5;
       ctx.save();
-      ctx.globalAlpha = 0.78;
+      ctx.globalAlpha = isLight ? 0.08 : 0.78;
       ctx.drawImage(bgMeshImg, dx, dy, dw, dh);
       ctx.restore();
     }
@@ -889,15 +892,21 @@ window.JambuGraph = (function() {
       width * 0.5, height * 0.5, 20,
       width * 0.5, height * 0.5, Math.max(width, height) * 0.78
     );
-    bgGrad.addColorStop(0.0, 'rgba(22, 18, 15, 0.42)');
-    bgGrad.addColorStop(0.55, 'rgba(14, 12, 10, 0.28)');
-    bgGrad.addColorStop(1.0, 'rgba(8, 7, 6, 0.48)');
+    if (isLight) {
+      bgGrad.addColorStop(0.0, 'rgba(252, 248, 239, 0.78)');
+      bgGrad.addColorStop(0.55, 'rgba(244, 235, 218, 0.58)');
+      bgGrad.addColorStop(1.0, 'rgba(229, 214, 187, 0.72)');
+    } else {
+      bgGrad.addColorStop(0.0, 'rgba(22, 18, 15, 0.42)');
+      bgGrad.addColorStop(0.55, 'rgba(14, 12, 10, 0.28)');
+      bgGrad.addColorStop(1.0, 'rgba(8, 7, 6, 0.48)');
+    }
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
     // 2. Grade milimetrada sutil de atlas científico vintage
     ctx.save();
-    ctx.strokeStyle = 'rgba(235, 222, 198, 0.028)';
+    ctx.strokeStyle = isLight ? 'rgba(92, 74, 52, 0.09)' : 'rgba(235, 222, 198, 0.028)';
     ctx.lineWidth = 1;
     const gridStep = 44;
     ctx.beginPath();
@@ -911,7 +920,11 @@ window.JambuGraph = (function() {
     ctx.restore();
 
     // 3. Manchas sutis em gouache quente atrás dos hemisférios
-    const washes = [
+    const washes = isLight ? [
+      { x: width * 0.34, y: height * 0.48, r: width * 0.28, c: 'rgba(182, 92, 62, 0.06)' },
+      { x: width * 0.66, y: height * 0.48, r: width * 0.28, c: 'rgba(32, 118, 124, 0.06)' },
+      { x: width * 0.50, y: height * 0.48, r: width * 0.22, c: 'rgba(180, 126, 40, 0.06)' }
+    ] : [
       { x: width * 0.34, y: height * 0.48, r: width * 0.28, c: 'rgba(182, 92, 62, 0.09)' },
       { x: width * 0.66, y: height * 0.48, r: width * 0.28, c: 'rgba(62, 128, 138, 0.08)' },
       { x: width * 0.50, y: height * 0.48, r: width * 0.22, c: 'rgba(205, 162, 82, 0.08)' }
@@ -930,7 +943,10 @@ window.JambuGraph = (function() {
       const item = cortexSulci[s];
       const pts = Array.isArray(item) ? item : item.pts;
       const kind = Array.isArray(item) ? 'sulcus' : item.kind;
-      if (kind === 'contour') {
+      if (isLight) {
+        ctx.strokeStyle = kind === 'contour' ? 'rgba(74, 54, 34, 0.30)' : (kind === 'cerebellum' ? 'rgba(92, 68, 42, 0.24)' : 'rgba(112, 86, 56, 0.18)');
+        ctx.lineWidth = kind === 'contour' ? 0.95 : 0.70;
+      } else if (kind === 'contour') {
         ctx.strokeStyle = 'rgba(240, 222, 188, 0.10)';
         ctx.lineWidth = 0.75;
       } else if (kind === 'cerebellum') {
@@ -963,10 +979,10 @@ window.JambuGraph = (function() {
       if (!p || p.x < -10 || p.x > width + 10 || p.y < -10 || p.y > height + 10) continue;
       const depthAlpha = Math.max(0.18, Math.min(1.0, p.scale * 1.15));
       const shimmer = 0.85 + 0.15 * Math.sin(now * 0.0014 + d.phase);
-      ctx.globalAlpha = d.alpha * depthAlpha * shimmer * cortexFocusMul;
-      ctx.fillStyle = d.color;
+      ctx.globalAlpha = d.alpha * depthAlpha * shimmer * cortexFocusMul * (isLight ? 1.55 : 1.0);
+      ctx.fillStyle = isLight ? '#6b533b' : d.color;
       ctx.beginPath();
-      ctx.arc(p.x, p.y, Math.max(0.35, d.size * Math.min(1.85, p.scale * 0.95)), 0, Math.PI * 2);
+      ctx.arc(p.x, p.y, Math.max(0.35, d.size * Math.min(4.2, p.scale * 1.1)), 0, Math.PI * 2);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -981,7 +997,7 @@ window.JambuGraph = (function() {
       corePulseTime = now;
       shockwaves.push({
         x: 0, y: -6, z: 0,
-        color: '#ffe394',
+        color: isLight ? '#b45309' : '#ffe394',
         start: now,
         duration: 2600,
         maxRadius: 135
@@ -1004,34 +1020,48 @@ window.JambuGraph = (function() {
         (hoveredNode && (src.id === hoveredNode.id || tgt.id === hoveredNode.id)) ||
         highlightLinks.has(l);
 
-      let strokeStyle = l.isProjectLink
-        ? (l.isProjectDoneLink ? 'rgba(255, 227, 148, 0.14)' : 'rgba(232, 178, 106, 0.10)')
-        : (l.isActiveTaskLink
-          ? 'rgba(110, 226, 216, 0.12)'
-          : (l.isMemoryLink ? 'rgba(216, 199, 166, 0.06)' : 'rgba(235, 222, 198, 0.11)'));
-      let lineWidth = l.isProjectLink ? 0.55 : (l.isActiveTaskLink ? 0.48 : (l.isMemoryLink ? 0.35 : 0.60));
+      let strokeStyle = isLight
+        ? (l.isProjectLink
+          ? (l.isProjectDoneLink ? 'rgba(180, 83, 9, 0.42)' : 'rgba(154, 72, 24, 0.34)')
+          : (l.isActiveTaskLink
+            ? 'rgba(15, 118, 110, 0.40)'
+            : (l.isMemoryLink ? 'rgba(92, 74, 52, 0.22)' : 'rgba(74, 56, 38, 0.32)')))
+        : (l.isProjectLink
+          ? (l.isProjectDoneLink ? 'rgba(255, 227, 148, 0.14)' : 'rgba(232, 178, 106, 0.10)')
+          : (l.isActiveTaskLink
+            ? 'rgba(110, 226, 216, 0.12)'
+            : (l.isMemoryLink ? 'rgba(216, 199, 166, 0.06)' : 'rgba(235, 222, 198, 0.11)')));
+      let lineWidth = l.isProjectLink ? (isLight ? 0.85 : 0.55) : (l.isActiveTaskLink ? (isLight ? 0.78 : 0.48) : (l.isMemoryLink ? (isLight ? 0.55 : 0.35) : (isLight ? 0.85 : 0.60)));
 
       if (hoveredLink === l || selectedLink === l) {
-        strokeStyle = 'rgba(255, 224, 132, 0.65)';
-        lineWidth = l.isMemoryLink ? 0.95 : 1.35;
+        strokeStyle = isLight ? 'rgba(180, 83, 9, 0.88)' : 'rgba(255, 224, 132, 0.65)';
+        lineWidth = l.isMemoryLink ? 1.15 : 1.55;
       } else if (isFocused || isCategoryActive) {
         if (isLinkHot) {
-          strokeStyle = l.isProjectLink
-            ? 'rgba(255, 227, 148, 0.34)'
-            : (l.isMemoryLink ? 'rgba(235, 222, 198, 0.22)' : 'rgba(255, 224, 140, 0.32)');
-          lineWidth = l.isProjectLink ? 0.72 : (l.isMemoryLink ? 0.52 : 0.85);
+          strokeStyle = isLight
+            ? (l.isProjectLink
+              ? 'rgba(180, 83, 9, 0.72)'
+              : (l.isMemoryLink ? 'rgba(74, 56, 38, 0.48)' : 'rgba(154, 52, 18, 0.68)'))
+            : (l.isProjectLink
+              ? 'rgba(255, 227, 148, 0.34)'
+              : (l.isMemoryLink ? 'rgba(235, 222, 198, 0.22)' : 'rgba(255, 224, 140, 0.32)'));
+          lineWidth = l.isProjectLink ? 0.95 : (l.isMemoryLink ? 0.72 : 1.1);
         } else {
-          strokeStyle = 'rgba(235, 222, 198, 0.025)';
-          lineWidth = 0.4;
+          strokeStyle = isLight ? 'rgba(92, 74, 52, 0.08)' : 'rgba(235, 222, 198, 0.025)';
+          lineWidth = 0.45;
         }
       } else if (hoveredNode) {
         if (isLinkHot) {
-          strokeStyle = l.isProjectLink
-            ? 'rgba(255, 227, 148, 0.42)'
-            : (l.isMemoryLink ? 'rgba(235, 222, 198, 0.30)' : 'rgba(110, 226, 216, 0.42)');
-          lineWidth = l.isProjectLink ? 0.8 : (l.isMemoryLink ? 0.55 : 0.9);
+          strokeStyle = isLight
+            ? (l.isProjectLink
+              ? 'rgba(180, 83, 9, 0.80)'
+              : (l.isMemoryLink ? 'rgba(74, 56, 38, 0.55)' : 'rgba(15, 118, 110, 0.75)'))
+            : (l.isProjectLink
+              ? 'rgba(255, 227, 148, 0.42)'
+              : (l.isMemoryLink ? 'rgba(235, 222, 198, 0.30)' : 'rgba(110, 226, 216, 0.42)'));
+          lineWidth = l.isProjectLink ? 1.0 : (l.isMemoryLink ? 0.75 : 1.15);
         } else {
-          strokeStyle = 'rgba(235, 222, 198, 0.04)';
+          strokeStyle = isLight ? 'rgba(92, 74, 52, 0.10)' : 'rgba(235, 222, 198, 0.04)';
           lineWidth = 0.45;
         }
       }
@@ -1093,13 +1123,15 @@ window.JambuGraph = (function() {
       const w = (isLinkHot ? imp.width * 1.2 : imp.width) * Math.max(0.55, Math.min(1.35, headP.scale));
 
       const grad = ctx.createLinearGradient(tailP.x, tailP.y, headP.x, headP.y);
-      grad.addColorStop(0.0, hexToRgba(imp.color, 0));
-      grad.addColorStop(0.55, hexToRgba(imp.color, alpha * 0.72));
-      grad.addColorStop(1.0, hexToRgba('#fffdf4', alpha));
+      const impCore = isLight ? '#9a3412' : '#fffdf4';
+      const impBase = isLight ? '#b45309' : imp.color;
+      grad.addColorStop(0.0, hexToRgba(impBase, 0));
+      grad.addColorStop(0.55, hexToRgba(impBase, alpha * 0.78));
+      grad.addColorStop(1.0, hexToRgba(impCore, alpha));
 
       ctx.save();
       ctx.strokeStyle = grad;
-      ctx.lineWidth = w;
+      ctx.lineWidth = isLight ? w * 1.15 : w;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(tailP.x, tailP.y);
@@ -1107,9 +1139,9 @@ window.JambuGraph = (function() {
       ctx.stroke();
 
       const headGlow = ctx.createRadialGradient(headP.x, headP.y, 0, headP.x, headP.y, w * 1.45);
-      headGlow.addColorStop(0, hexToRgba('#fffdf5', alpha));
-      headGlow.addColorStop(0.5, hexToRgba(imp.color, alpha * 0.55));
-      headGlow.addColorStop(1, hexToRgba(imp.color, 0));
+      headGlow.addColorStop(0, hexToRgba(impCore, alpha));
+      headGlow.addColorStop(0.5, hexToRgba(impBase, alpha * 0.55));
+      headGlow.addColorStop(1, hexToRgba(impBase, 0));
       ctx.fillStyle = headGlow;
       ctx.beginPath();
       ctx.arc(headP.x, headP.y, w * 1.45, 0, Math.PI * 2);
@@ -1205,13 +1237,13 @@ window.JambuGraph = (function() {
           if (labelZoomAlpha > 0.02 || isActiveMem) {
             const mLabel = n._retroLabel || cleanRetroLabel(n.name, n.id);
             ctx.globalAlpha = Math.max(0.08, Math.min(1, alpha * (isActiveMem ? 1.0 : 0.90 * labelZoomAlpha)));
-            const projFont = Math.max(3.4, Math.min(16, 2.9 * Math.min(5.0, p.scale)));
+            const projFont = Math.max(3.4, Math.min(30, 2.9 * Math.min(9.0, p.scale)));
             ctx.font = `600 ${projFont}px "JetBrains Mono", monospace`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillStyle = 'rgba(10, 8, 7, 0.88)';
+            ctx.fillStyle = isLight ? 'rgba(252, 247, 236, 0.92)' : 'rgba(10, 8, 7, 0.88)';
             ctx.fillText(mLabel, p.x + 1, p.y - rDraw * 2.35 + 1);
-            ctx.fillStyle = pColor;
+            ctx.fillStyle = isLight ? '#7c3f0e' : pColor;
             ctx.fillText(mLabel, p.x, p.y - rDraw * 2.35);
           }
         } else {
@@ -1220,7 +1252,7 @@ window.JambuGraph = (function() {
           const isPending = n.taskStatus === 'todo' || n.taskStatus === 'backlog';
           const pulse = isRunning ? (1 + 0.18 * Math.sin(now * 0.004 + item.idx)) : 1;
           const baseTaskR = isRunning ? 1.55 : (isPending ? 1.05 : 1.30);
-          const taskR = baseTaskR * pulse * Math.max(0.55, Math.min(1.25, p.scale));
+          const taskR = baseTaskR * pulse * Math.max(0.55, Math.min(5.5, p.scale));
           const rDraw = isActiveMem ? taskR * 1.85 : taskR;
           const baseTaskAlpha = isRunning ? 0.90 : (isPending ? 0.42 : 0.70);
           ctx.globalAlpha = Math.max(0.06, Math.min(1, alpha * (isActiveMem ? 0.98 : baseTaskAlpha)));
@@ -1245,13 +1277,13 @@ window.JambuGraph = (function() {
 
           if (isActiveMem) {
             const mLabel = n._retroLabel || cleanRetroLabel(n.name, n.id);
-            const taskFont = Math.max(5.2, Math.min(15, 5.2 * Math.min(3.0, p.scale)));
+            const taskFont = Math.max(5.2, Math.min(26, 5.2 * Math.min(5.0, p.scale)));
             ctx.font = `600 ${taskFont}px "JetBrains Mono", monospace`;
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillStyle = 'rgba(10, 8, 7, 0.88)';
+            ctx.fillStyle = isLight ? 'rgba(252, 247, 236, 0.90)' : 'rgba(10, 8, 7, 0.88)';
             ctx.fillText(mLabel, p.x + 1, p.y - rDraw * 2.4 + 1);
-            ctx.fillStyle = '#f3ebd8';
+            ctx.fillStyle = isLight ? '#241b13' : '#f3ebd8';
             ctx.fillText(mLabel, p.x, p.y - rDraw * 2.4);
           }
         }
@@ -1259,7 +1291,7 @@ window.JambuGraph = (function() {
         continue;
       }
 
-      const baseR = (isCore ? 3.9 : (SQUAD_IDS.has(n.id) ? 2.0 : (EGM_IDS.has(n.id) ? 1.75 : 1.95))) * Math.max(0.48, Math.min(2.1, p.scale));
+      const baseR = (isCore ? 3.9 : (SQUAD_IDS.has(n.id) ? 2.0 : (EGM_IDS.has(n.id) ? 1.75 : 1.95))) * Math.max(0.48, Math.min(7.5, p.scale));
       const drawR = (hoveredNode === n || selectedNode === n) ? baseR * 1.28 : baseR;
 
       drawRetroNeuron(p.x, p.y, drawR, color, alpha, isCore, isHighlighted && (isFocused || hoveredNode === n || isSearchActive), n._fireBoost || 0, now, item.idx * 0.81);
@@ -1273,7 +1305,7 @@ window.JambuGraph = (function() {
 
       ctx.save();
       ctx.globalAlpha = labelAlpha;
-      const fontSize = Math.max(3.2, Math.min(15, (isCore ? 3.1 : 2.25) * Math.min(4.8, p.scale)));
+      const fontSize = Math.max(3.2, Math.min(30, (isCore ? 3.2 : 2.35) * Math.min(9.0, p.scale)));
       ctx.font = `700 ${fontSize}px "JetBrains Mono", "Space Grotesk", monospace`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -1302,13 +1334,15 @@ window.JambuGraph = (function() {
       }
       placedLabelBoxes.push({ x: p.x, y: labelY, w: labelW, h: labelH });
 
-      ctx.fillStyle = 'rgba(10, 8, 7, 0.88)';
+      ctx.fillStyle = isLight ? 'rgba(252, 247, 236, 0.92)' : 'rgba(10, 8, 7, 0.88)';
       ctx.fillText(label, p.x + 1, labelY + 1);
 
-      ctx.fillStyle = (selectedNode === n || hoveredNode === n) ? '#ffe394' : '#f3ebd8';
+      ctx.fillStyle = (selectedNode === n || hoveredNode === n)
+        ? (isLight ? '#9a3412' : '#ffe394')
+        : (isLight ? '#241b13' : '#f3ebd8');
       ctx.fillText(label, p.x, labelY);
 
-      ctx.strokeStyle = hexToRgba('#f3ebd8', 0.24);
+      ctx.strokeStyle = isLight ? hexToRgba('#3d2f22', 0.35) : hexToRgba('#f3ebd8', 0.24);
       ctx.lineWidth = 0.7;
       ctx.beginPath();
       const dir = labelY < p.y ? -1 : 1;
@@ -1335,7 +1369,7 @@ window.JambuGraph = (function() {
       width * 0.5, height * 0.5, Math.max(width, height) * 0.76
     );
     vig.addColorStop(0.0, 'rgba(0,0,0,0)');
-    vig.addColorStop(1.0, 'rgba(6, 5, 4, 0.58)');
+    vig.addColorStop(1.0, isLight ? 'rgba(120, 96, 68, 0.16)' : 'rgba(6, 5, 4, 0.58)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, width, height);
   }
@@ -1380,7 +1414,7 @@ window.JambuGraph = (function() {
 
     function zoomAtScreenPoint(sx, sy, targetNewDist) {
       const oldDist = cam.targetDist;
-      const newDist = Math.max(55, Math.min(3800, targetNewDist));
+      const newDist = Math.max(28, Math.min(3800, targetNewDist));
       const deltaDist = oldDist - newDist;
       const focal = Math.max(200, getFocalLength());
       const dxScreen = sx - width * 0.445;
