@@ -1,5 +1,5 @@
 # Multi-stage build para o Jambu Core MCP Server em Go nativo
-FROM golang:1.25-alpine AS builder
+FROM golang:1.26-alpine AS builder
 
 WORKDIR /src
 RUN apk add --no-cache ca-certificates tzdata git

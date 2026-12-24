@@ -1012,3 +1012,95 @@
     }
 
 
+
+/* === Tema Claro Sépia: Memória do Sistema, Banner dos Projetos e Toolbar do Kanban (v3.4.1) === */
+html:not(.dark) #cortex-memory-card {
+  background: #faf3e6 !important;
+  border-color: #c9b99e !important;
+  box-shadow: 0 2px 0 0 rgba(92, 78, 61, 0.2) !important;
+}
+html:not(.dark) #cortex-memory-card span {
+  text-shadow: none !important;
+}
+html:not(.dark) .project-card-banner {
+  background: linear-gradient(135deg, #efe2ca 0%, #e6d4b3 100%) !important;
+  border-bottom-color: #cbb590 !important;
+}
+html:not(.dark) #btn-undo-tasks:disabled,
+html:not(.dark) #btn-save-tasks:disabled {
+  opacity: 0.78 !important;
+  color: #5c4e3d !important;
+  border-color: #c4b08f !important;
+  background-color: #f3e8d4 !important;
+}
+html:not(.dark) #kanban-search::placeholder {
+  color: #6b5c49 !important;
+  opacity: 1 !important;
+}
+
+/* === Tema Claro Sépia: Home de Alto Contraste & Header (v3.4.2) === */
+html:not(.dark) #jambu-console-version-badge {
+  color: #7c4a03 !important;
+  background-color: #f6e3b8 !important;
+  border-color: #b7791f !important;
+}
+html:not(.dark) #tab-home h2 {
+  color: #1f1914 !important;
+}
+html:not(.dark) #tab-home p {
+  color: #4a3d2e !important;
+}
+html:not(.dark) #tab-home p span {
+  color: #1f1914 !important;
+  font-weight: 700 !important;
+}
+html:not(.dark) #tab-home .text-emerald-400 {
+  color: #047857 !important;
+}
+html:not(.dark) #tab-home .text-amber-400 {
+  color: #b45309 !important;
+}
+html:not(.dark) #tab-home li i,
+html:not(.dark) #tab-home li svg {
+  color: #7c4a03 !important;
+}
+html:not(.dark) #tab-home li svg[data-lucide="brain"] {
+  color: #0f766e !important;
+}
+html:not(.dark) #tab-home li svg[data-lucide="shield-check"] {
+  color: #b43c22 !important;
+}
+html:not(.dark) #tab-home h3 {
+  color: #4a3d2e !important;
+}
+html:not(.dark) #tab-home .bg-\[\#2d241e\] {
+  background-color: #cbb590 !important;
+}
+html:not(.dark) #tab-home a[href="https://github.com/luci-jr"] > div:first-child {
+  background-color: #e9dcc4 !important;
+  border-color: #b8a484 !important;
+  color: #1f1914 !important;
+}
+html:not(.dark) #tab-home a[href*="portifolio"] > div:first-child {
+  background-color: #d6ebe9 !important;
+  border-color: #0f766e !important;
+  color: #0f766e !important;
+}
+html:not(.dark) #tab-home a[href*="linkedin"] > div:first-child {
+  background-color: #dbeafe !important;
+  border-color: #1d4ed8 !important;
+  color: #1d4ed8 !important;
+}
+html:not(.dark) #tab-home a[href*="credly"] > div:first-child {
+  background-color: #ffedd5 !important;
+  border-color: #c2410c !important;
+  color: #c2410c !important;
+}
+html:not(.dark) #header-mem-pill {
+  background-color: #f3e8d4 !important;
+  border-color: #c4b08f !important;
+  color: #3d3226 !important;
+}
+html:not(.dark) #header-mem-pill #val-mem {
+  color: #047857 !important;
+}

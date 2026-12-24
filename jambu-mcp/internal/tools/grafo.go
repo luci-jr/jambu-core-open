@@ -1,14 +1,30 @@
-// Package tools implementa o grafo de dependências e auditoria de impacto estilo GNN.
+// Package tools implementa o grafo vivo de dependências e auditoria de impacto estilo GNN (ADR 0012).
 package tools
 
 import (
+	"bufio"
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
 	"strings"
+	"sync"
 
 	"github.com/luci-jr/jambu-mcp/internal/config"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
+)
+
+var (
+	reWikilink    = regexp.MustCompile(`\[\[([^\]|#]+)(?:[|#][^\]]*)?\]\]`)
+	reTarefaID    = regexp.MustCompile(`\[([A-Z0-9][A-Z0-9_-]{2,})\]`)
+	reResponsavel = regexp.MustCompile(`@([a-zA-Z0-9_-]+)`)
+
+	grafoCacheMu   sync.RWMutex
+	grafoCacheSig  string
+	grafoCacheData map[string]NoGrafo
 )
 
 // NoGrafo representa um componente ou artefato no grafo do ecossistema Jambu Core
@@ -25,8 +41,8 @@ type NoGrafo struct {
 // RegistrarToolGrafo adiciona a análise de impacto topológico do ecossistema ao servidor MCP
 func RegistrarToolGrafo(s *server.MCPServer, paths *config.Paths) {
 	toolGrafo := mcp.NewTool("jambu_core_auditar_impacto",
-		mcp.WithDescription("Analisa o grafo de dependências topológicas do ecossistema Jambu Core (estilo GNN). Mapeia conexões de 1º e 2º grau e gera checklist anti-regressão antes de alterar qualquer arquivo ou script."),
-		mcp.WithString("alvo", mcp.Required(), mcp.Description("Nome do arquivo, serviço ou componente para auditar impacto (ex: 'backup_jambu_core.sh', 'crontab', 'paths.go', 'memoria_lucy.md', 'cofre.py', 'docker-compose' ou 'todos')")),
+		mcp.WithDescription("Analisa o grafo vivo de dependências topológicas do ecossistema Jambu Core (ADR 0012). Combina nós semente de sistema com ADRs, [[wikilinks]] do Vault, fatos bi-temporais, tarefas abertas e snapshots de estado."),
+		mcp.WithString("alvo", mcp.Required(), mcp.Description("Nome do arquivo, serviço, ADR, agente, tarefa ou 'todos' (ex: 'backup_jambu_core.sh', 'paths.go', '0012-prompt-capsule-brief-e-grafo-vivo-mcp-go', '@backend', 'MESACHEF-01', 'todos')")),
 	)
 
 	s.AddTool(toolGrafo, func(_ context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -39,10 +55,17 @@ func RegistrarToolGrafo(s *server.MCPServer, paths *config.Paths) {
 		alvoSanitizado := strings.ToLower(strings.TrimSpace(alvo))
 
 		if alvoSanitizado == "todos" || alvoSanitizado == "lista" {
+			ids := make([]string, 0, len(grafo))
+			for id := range grafo {
+				ids = append(ids, id)
+			}
+			sort.Strings(ids)
+
 			var sb strings.Builder
-			sb.WriteString("# 🌐 Grafo de Dependências do Ecossistema Jambu Core (Topologia Completa)\n\n")
+			sb.WriteString("# 🌐 Grafo Vivo do Ecossistema Jambu Core (Topologia Completa)\n\n")
 			sb.WriteString(fmt.Sprintf("Total de nós mapeados: **%d nós**\n\n", len(grafo)))
-			for id, no := range grafo {
+			for _, id := range ids {
+				no := grafo[id]
 				sb.WriteString(fmt.Sprintf("- **%s** (`%s`): %s\n", id, no.Tipo, no.Descricao))
 			}
 			sb.WriteString("\nConsulte um nó específico passando seu nome no parâmetro `alvo` para ver a análise de impacto detalhada.")
@@ -51,7 +74,7 @@ func RegistrarToolGrafo(s *server.MCPServer, paths *config.Paths) {
 
 		noEncontrado, ok := buscarNo(grafo, alvoSanitizado)
 		if !ok {
-			return mcp.NewToolResultError(fmt.Sprintf("Nó '%s' não encontrado no grafo do Jambu Core. Tente 'backup_jambu_core.sh', 'crontab', 'paths.go', 'memoria_lucy.md', 'cofre.py', 'docker-compose' ou 'todos'.", alvo)), nil
+			return mcp.NewToolResultError(fmt.Sprintf("Nó '%s' não encontrado no grafo vivo do Jambu Core. Tente 'backup_jambu_core.sh', 'paths.go', 'memoria_lucy.md', '@lucy', um ADR/nota do Vault ou 'todos'.", alvo)), nil
 		}
 
 		var sb strings.Builder
@@ -79,8 +102,12 @@ func RegistrarToolGrafo(s *server.MCPServer, paths *config.Paths) {
 		}
 
 		sb.WriteString("\n### 📋 Checklist Obrigatório Anti-Regressão:\n")
-		for i, check := range noEncontrado.ChecklistAuditoria {
-			sb.WriteString(fmt.Sprintf("%d. [ ] %s\n", i+1, check))
+		if len(noEncontrado.ChecklistAuditoria) == 0 {
+			sb.WriteString("1. [ ] Verificar nós impactados listados acima antes de alterar ou remover este artefato.\n")
+		} else {
+			for i, check := range noEncontrado.ChecklistAuditoria {
+				sb.WriteString(fmt.Sprintf("%d. [ ] %s\n", i+1, check))
+			}
 		}
 
 		return mcp.NewToolResultText(sb.String()), nil
@@ -88,8 +115,21 @@ func RegistrarToolGrafo(s *server.MCPServer, paths *config.Paths) {
 }
 
 func buscarNo(grafo map[string]NoGrafo, alvo string) (NoGrafo, bool) {
+	// 1. Match exato por ID (case-insensitive)
 	for k, v := range grafo {
-		if strings.EqualFold(k, alvo) || strings.Contains(strings.ToLower(v.Caminho), alvo) {
+		if strings.EqualFold(k, alvo) {
+			return v, true
+		}
+	}
+	// 2. Match parcial por ID ou caminho (ordem determinística)
+	ids := make([]string, 0, len(grafo))
+	for k := range grafo {
+		ids = append(ids, k)
+	}
+	sort.Strings(ids)
+	for _, k := range ids {
+		v := grafo[k]
+		if strings.Contains(strings.ToLower(k), alvo) || strings.Contains(strings.ToLower(v.Caminho), alvo) {
 			return v, true
 		}
 	}
@@ -97,12 +137,327 @@ func buscarNo(grafo map[string]NoGrafo, alvo string) (NoGrafo, bool) {
 }
 
 func construirGrafoJambuCore(paths *config.Paths) map[string]NoGrafo {
+	sig := calcularAssinaturaGrafo(paths)
+	if sig != "" {
+		grafoCacheMu.RLock()
+		if grafoCacheSig == sig && grafoCacheData != nil {
+			copia := clonarMapaGrafo(grafoCacheData)
+			grafoCacheMu.RUnlock()
+			return copia
+		}
+		grafoCacheMu.RUnlock()
+	}
+
+	g := construirSementeGrafo(paths)
+	if paths == nil {
+		return g
+	}
+
+	// Camada 2: ADRs e Vault ([[wikilinks]])
+	if paths.ADRsDir != "" {
+		ingerirMarkdownNoGrafo(g, paths.ADRsDir, "ADR / Decisão Arquitetural")
+	}
+	if paths.VaultDir != "" {
+		ingerirMarkdownNoGrafo(g, paths.VaultDir, "Nota do Vault")
+	}
+
+	// Camada 3: Fatos bi-temporais (agentes/memoria_fatos.json)
+	ingerirFatosNoGrafo(g, paths)
+
+	// Camada 4: Tarefas abertas (tasks/todo.md) e snapshots (agentes/estado_tarefas/)
+	if paths.JambuCoreDir != "" {
+		ingerirTarefasNoGrafo(g, filepath.Join(paths.JambuCoreDir, "tasks", "todo.md"))
+	}
+	if paths.EstadosDir != "" {
+		ingerirEstadoTarefasNoGrafo(g, paths.EstadosDir)
+	}
+
+	if sig != "" {
+		grafoCacheMu.Lock()
+		grafoCacheSig = sig
+		grafoCacheData = clonarMapaGrafo(g)
+		grafoCacheMu.Unlock()
+	}
+
+	return g
+}
+
+func clonarMapaGrafo(orig map[string]NoGrafo) map[string]NoGrafo {
+	dst := make(map[string]NoGrafo, len(orig))
+	for k, v := range orig {
+		cp := v
+		if len(v.DependeDe) > 0 {
+			cp.DependeDe = append([]string(nil), v.DependeDe...)
+		}
+		if len(v.ImpactaDiretamente) > 0 {
+			cp.ImpactaDiretamente = append([]string(nil), v.ImpactaDiretamente...)
+		}
+		if len(v.ChecklistAuditoria) > 0 {
+			cp.ChecklistAuditoria = append([]string(nil), v.ChecklistAuditoria...)
+		}
+		dst[k] = cp
+	}
+	return dst
+}
+
+func calcularAssinaturaGrafo(paths *config.Paths) string {
+	if paths == nil {
+		return ""
+	}
+	var partes []string
+	addStat := func(p string) {
+		if p == "" {
+			return
+		}
+		if st, err := os.Stat(filepath.Clean(p)); err == nil {
+			partes = append(partes, fmt.Sprintf("%s:%d:%d", p, st.ModTime().UnixNano(), st.Size()))
+		} else {
+			partes = append(partes, p+":missing")
+		}
+	}
+	addDir := func(dir string) {
+		if dir == "" {
+			return
+		}
+		_ = filepath.Walk(filepath.Clean(dir), func(p string, info os.FileInfo, err error) error {
+			if err != nil {
+				return nil
+			}
+			if info.IsDir() {
+				if strings.HasPrefix(info.Name(), ".") {
+					return filepath.SkipDir
+				}
+				partes = append(partes, fmt.Sprintf("d:%s:%d", p, info.ModTime().UnixNano()))
+				return nil
+			}
+			partes = append(partes, fmt.Sprintf("f:%s:%d:%d", p, info.ModTime().UnixNano(), info.Size()))
+			return nil
+		})
+	}
+	addDir(paths.ADRsDir)
+	addDir(paths.VaultDir)
+	addDir(paths.EstadosDir)
+	addStat(caminhoStoreFatos(paths))
+	if paths.JambuCoreDir != "" {
+		addStat(filepath.Join(paths.JambuCoreDir, "tasks", "todo.md"))
+	}
+	return strings.Join(partes, "|")
+}
+
+func garantirNo(g map[string]NoGrafo, id, tipo, caminho, descricao string) NoGrafo {
+	no, ok := g[id]
+	if !ok {
+		no = NoGrafo{
+			ID:        id,
+			Tipo:      tipo,
+			Caminho:   caminho,
+			Descricao: descricao,
+		}
+		g[id] = no
+	}
+	return no
+}
+
+func conectarNos(g map[string]NoGrafo, origemID, destinoID string) {
+	if origemID == "" || destinoID == "" || strings.EqualFold(origemID, destinoID) {
+		return
+	}
+	if orig, ok := g[origemID]; ok {
+		orig.DependeDe = appendUniqueString(orig.DependeDe, destinoID)
+		g[origemID] = orig
+	}
+	if dest, ok := g[destinoID]; ok {
+		dest.ImpactaDiretamente = appendUniqueString(dest.ImpactaDiretamente, origemID)
+		g[destinoID] = dest
+	}
+}
+
+func ingerirMarkdownNoGrafo(g map[string]NoGrafo, dir, tipoPadrao string) {
+	cleanDir := filepath.Clean(dir)
+	info, err := os.Stat(cleanDir)
+	if err != nil || !info.IsDir() {
+		return
+	}
+
+	_ = filepath.Walk(cleanDir, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return nil
+		}
+		if info.IsDir() {
+			if strings.HasPrefix(info.Name(), ".") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(info.Name(), ".md") || strings.HasPrefix(info.Name(), "0000-") {
+			return nil
+		}
+
+		nodeID := strings.TrimSuffix(info.Name(), ".md")
+		// #nosec G304 G122 -- leitura restrita ao dir validado (ADRsDir/VaultDir)
+		raw, err := os.ReadFile(filepath.Clean(path))
+		if err != nil {
+			return nil
+		}
+		conteudo := string(raw)
+
+		descricao := "Documento indexado automaticamente no grafo vivo."
+		for _, linha := range strings.Split(conteudo, "\n") {
+			l := strings.TrimSpace(linha)
+			if strings.HasPrefix(l, "# ") {
+				descricao = strings.TrimSpace(strings.TrimPrefix(l, "# "))
+				break
+			}
+		}
+
+		garantirNo(g, nodeID, tipoPadrao, filepath.Clean(path), descricao)
+
+		matches := reWikilink.FindAllStringSubmatch(conteudo, -1)
+		for _, m := range matches {
+			if len(m) < 2 {
+				continue
+			}
+			alvo := strings.TrimSpace(m[1])
+			alvo = strings.TrimSuffix(filepath.Base(alvo), ".md")
+			if alvo == "" || strings.EqualFold(alvo, nodeID) {
+				continue
+			}
+			garantirNo(g, alvo, "Referência / Wikilink", "", "Nó descoberto automaticamente via [[wikilink]].")
+			conectarNos(g, nodeID, alvo)
+		}
+		return nil
+	})
+}
+
+func ingerirFatosNoGrafo(g map[string]NoGrafo, paths *config.Paths) {
+	storePath := caminhoStoreFatos(paths)
+	if storePath == "" {
+		return
+	}
+	st, err := carregarStoreFatos(storePath)
+	if err != nil {
+		return
+	}
+	for _, f := range st.Facts {
+		if f.Status != fatoStatusActive {
+			continue
+		}
+		subj := strings.TrimSpace(f.Subject)
+		if subj != "" {
+			garantirNo(g, subj, "Entidade / Fato Bi-Temporal", storePath, fmt.Sprintf("Entidade acompanhada em fatos ativos (ex: %s = %s).", f.Predicate, f.Object))
+			no := g[subj]
+			no.Descricao = fmt.Sprintf("Entidade com fato ativo no store bi-temporal (%s=%s).", f.Predicate, f.Object)
+			g[subj] = no
+		}
+		if ag := strings.TrimSpace(f.SourceAgent); ag != "" {
+			agID := "@" + strings.TrimPrefix(strings.ToLower(ag), "@")
+			garantirNo(g, agID, "Agente / Origem", "agentes/memoria_fatos.json", "Agente ou canal que registra fatos/tarefas no ecossistema.")
+			conectarNos(g, agID, subj)
+		}
+	}
+}
+
+func ingerirTarefasNoGrafo(g map[string]NoGrafo, todoPath string) {
+	if todoPath == "" {
+		return
+	}
+	f, err := os.Open(filepath.Clean(todoPath)) // #nosec G304 -- caminho controlado dentro de JambuCoreDir
+	if err != nil {
+		return
+	}
+	defer func() { _ = f.Close() }()
+
+	var tarefaAtual string
+	sc := bufio.NewScanner(f)
+	for sc.Scan() {
+		raw := sc.Text()
+		trim := strings.TrimSpace(raw)
+
+		if strings.HasPrefix(trim, "- [ ] ") {
+			texto := strings.TrimSpace(strings.TrimPrefix(trim, "- [ ] "))
+			id := ""
+			if m := reTarefaID.FindStringSubmatch(texto); len(m) >= 2 {
+				id = m[1]
+			} else {
+				continue
+			}
+			tarefaAtual = id
+			garantirNo(g, id, "Tarefa Aberta", todoPath, texto)
+			continue
+		}
+
+		if strings.HasPrefix(trim, "- [x] ") || strings.HasPrefix(trim, "## ") || strings.HasPrefix(trim, "---") {
+			tarefaAtual = ""
+			continue
+		}
+
+		if tarefaAtual == "" {
+			continue
+		}
+
+		lower := strings.ToLower(trim)
+		if strings.Contains(lower, "**projeto:**") {
+			if idx := strings.Index(trim, "**Projeto:**"); idx >= 0 {
+				proj := strings.TrimSpace(trim[idx+len("**Projeto:**"):])
+				if proj != "" {
+					projID := "projeto:" + strings.ToLower(strings.ReplaceAll(proj, " ", "-"))
+					garantirNo(g, projID, "Projeto", todoPath, fmt.Sprintf("Projeto vinculado a tarefas abertas (%s).", proj))
+					conectarNos(g, tarefaAtual, projID)
+				}
+			}
+		}
+		if strings.Contains(lower, "**responsável:**") || strings.Contains(lower, "**responsavel:**") {
+			for _, m := range reResponsavel.FindAllStringSubmatch(trim, -1) {
+				if len(m) >= 2 {
+					agID := "@" + strings.ToLower(m[1])
+					garantirNo(g, agID, "Agente / Responsável", todoPath, "Agente responsável por tarefas no ecossistema.")
+					conectarNos(g, tarefaAtual, agID)
+				}
+			}
+		}
+	}
+}
+
+func ingerirEstadoTarefasNoGrafo(g map[string]NoGrafo, estadosDir string) {
+	entries, err := os.ReadDir(filepath.Clean(estadosDir))
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if e.IsDir() || strings.HasPrefix(e.Name(), ".") {
+			continue
+		}
+		nome := strings.TrimSuffix(e.Name(), filepath.Ext(e.Name()))
+		if nome == "" {
+			continue
+		}
+		snapID := "snapshot:" + nome
+		garantirNo(g, snapID, "Snapshot de Tarefa", filepath.Join(estadosDir, e.Name()), "Snapshot compacto de estado de tarefa para handoff entre agentes.")
+		conectarNos(g, snapID, "estado_tarefas")
+	}
+}
+
+func construirSementeGrafo(paths *config.Paths) map[string]NoGrafo {
 	g := make(map[string]NoGrafo)
+	backupScript := "backup_jambu_core.sh"
+	memoriaPath := "agentes/memoria_lucy.md"
+	estadosDir := "agentes/estado_tarefas"
+	if paths != nil {
+		if paths.BackupScript != "" {
+			backupScript = paths.BackupScript
+		}
+		if paths.MemoriaPath != "" {
+			memoriaPath = paths.MemoriaPath
+		}
+		if paths.EstadosDir != "" {
+			estadosDir = paths.EstadosDir
+		}
+	}
 
 	g["backup_jambu_core.sh"] = NoGrafo{
 		ID:        "backup_jambu_core.sh",
 		Tipo:      "Script de Sistema / Shell",
-		Caminho:   paths.BackupScript,
+		Caminho:   backupScript,
 		Descricao: "Script oficial de sincronização incremental para o Google Drive e Git auto-sync.",
 		DependeDe: []string{
 			"rclone (Google Drive remoto GD-Lucivaldo:jambu-core)",
@@ -165,7 +520,7 @@ func construirGrafoJambuCore(paths *config.Paths) map[string]NoGrafo {
 	g["memoria_lucy.md"] = NoGrafo{
 		ID:        "memoria_lucy.md",
 		Tipo:      "Base de Conhecimento Viva / Markdown",
-		Caminho:   paths.MemoriaPath,
+		Caminho:   memoriaPath,
 		Descricao: "Fonte da verdade histórica contendo preferências, decisões técnicas, hardware e formações.",
 		DependeDe: []string{
 			"Registro contínuo do agente Lucy e interações do desenvolvedor",
@@ -177,7 +532,7 @@ func construirGrafoJambuCore(paths *config.Paths) map[string]NoGrafo {
 		},
 		ChecklistAuditoria: []string{
 			"Nunca usar citações com '>' para evitar linhas laterais na tela.",
-			"Preservar as convenções em dialeto paraense ('tu') e pronomes masculinos.",
+			"Preservar as convenções em dialeto paraense ('tu').",
 			"Manter o histórico ordenado por data e preservar registros anteriores.",
 		},
 	}
@@ -223,7 +578,7 @@ func construirGrafoJambuCore(paths *config.Paths) map[string]NoGrafo {
 	g["estado_tarefas"] = NoGrafo{
 		ID:        "estado_tarefas",
 		Tipo:      "Armazenamento de Estado & Snapshots",
-		Caminho:   paths.EstadosDir,
+		Caminho:   estadosDir,
 		Descricao: "Diretório de resumos compactos e snapshots históricos para transferências eficientes de tarefas.",
 		DependeDe: []string{
 			"jambu_core_salvar_estado_tarefa e jambu_core_obter_estado_tarefa (MCP)",

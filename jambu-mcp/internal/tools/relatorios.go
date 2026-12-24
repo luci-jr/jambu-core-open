@@ -23,6 +23,7 @@ func RegistrarToolRelatorios(s *server.MCPServer, paths *config.Paths) {
 		mcp.WithString("tipo", mcp.Required(), mcp.Description("Copiloto responsável: 'lucy', 'backend', 'frontend', 'sysops', 'frellas', 'qa', 'secops', 'suporte', 'bi' ou 'finops'")),
 		mcp.WithString("titulo", mcp.Required(), mcp.Description("Título descritivo do relatório (ex: 'analise_vaga_jungle_gaming' ou 'planejamento_sprint')")),
 		mcp.WithString("conteudo", mcp.Required(), mcp.Description("Conteúdo completo do relatório em formato Markdown")),
+		mcp.WithBoolean("sobrescrever", mcp.Description("Quando true, salva em arquivo fixo <slug>.md sem prefixo de data, sobrescrevendo o anterior (evita acúmulo diário)")),
 	)
 
 	s.AddTool(toolRelatorio, func(_ context.Context, request mcp.CallToolRequest) (*mcp.CallToolResult, error) {
@@ -60,8 +61,14 @@ func RegistrarToolRelatorios(s *server.MCPServer, paths *config.Paths) {
 
 		// Gera slug limpo para o nome do arquivo
 		slug := gerarSlug(titulo)
-		hoje := time.Now().Format("2006-01-02")
-		nomeArquivo := fmt.Sprintf("%s_%s.md", hoje, slug)
+		sobrescrever := false
+		if val, ok := request.GetArguments()["sobrescrever"].(bool); ok {
+			sobrescrever = val
+		}
+		nomeArquivo := fmt.Sprintf("%s_%s.md", time.Now().Format("2006-01-02"), slug)
+		if sobrescrever {
+			nomeArquivo = fmt.Sprintf("%s.md", slug)
+		}
 
 		pastaDestino := filepath.Join(paths.RelatoriosDir, tipoSanitizado)
 		if err := os.MkdirAll(pastaDestino, 0750); err != nil {

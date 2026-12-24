@@ -906,23 +906,23 @@
           const meta = getProjectCardMeta(proj);
           const safeProj = proj.replace(/'/g, "\\'");
           const coverImg = meta.coverImg || 'assets/jambu_core_logo.jpg';
-          const bgClass = meta.bgClass || 'bg-[#141210]';
+          const bgClass = meta.bgClass || 'bg-[#f2e8d5] dark:bg-[#141210]';
           const titleClean = (meta.title || proj).replace(/^Projeto\s*[—–-]\s*/i, '');
           return `
-            <div ondblclick="selectKanbanProject('${safeProj}')" title="Duplo clique para abrir o quadro ${titleClean}" class="glass-card rounded-xl overflow-hidden border border-[#E0684B]/30 hover:border-[#E0684B] shadow-sm mb-2 cursor-pointer transition group relative select-none">
-              <div class="w-full h-16 ${bgClass} flex items-center justify-center p-2 border-b border-[#332922]">
-                <img src="${coverImg}" alt="${titleClean}" class="h-11 w-11 rounded-lg object-cover border border-[#E0684B]/40 shadow-md group-hover:scale-105 transition-transform duration-300" onerror="this.style.display='none'" />
+            <div ondblclick="selectKanbanProject('${safeProj}')" title="Duplo clique para abrir o quadro ${titleClean}" class="glass-card rounded-xl overflow-hidden border border-[#E0684B]/40 hover:border-[#E0684B] shadow-sm mb-2 cursor-pointer transition group relative select-none">
+              <div class="project-card-banner w-full h-16 ${bgClass} flex items-center justify-center p-2 border-b border-[#d4c4aa] dark:border-[#332922]">
+                <img src="${coverImg}" alt="${titleClean}" class="h-11 w-11 rounded-lg object-cover border border-[#E0684B]/45 shadow-md group-hover:scale-105 transition-transform duration-300" onerror="this.style.display='none'" />
               </div>
               <div class="p-2.5 space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-[10px] font-mono uppercase tracking-wider text-[#E0684B] font-semibold">Projeto</span>
-                  <span class="text-[10px] font-mono text-slate-400">${pct}%</span>
+                  <span class="text-[10px] font-mono uppercase tracking-wider text-[#c84d30] dark:text-[#E0684B] font-bold">Projeto</span>
+                  <span class="text-[10px] font-mono font-semibold text-[#6b5c49] dark:text-slate-400">${pct}%</span>
                 </div>
-                <p class="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between gap-1.5 group-hover:text-[#E0684B] transition">
+                <p class="text-xs font-bold text-[#2b231b] dark:text-white flex items-center justify-between gap-1.5 group-hover:text-[#c84d30] dark:group-hover:text-[#E0684B] transition">
                   <span class="truncate">${titleClean}</span>
-                  <button type="button" onclick="event.stopPropagation(); selectKanbanProject('${safeProj}')" class="text-[10px] text-slate-400 hover:text-[#E0684B] shrink-0 cursor-pointer">Abrir ↗</button>
+                  <button type="button" onclick="event.stopPropagation(); selectKanbanProject('${safeProj}')" class="text-[10px] font-semibold text-[#5c4e3d] dark:text-slate-400 hover:text-[#c84d30] dark:hover:text-[#E0684B] shrink-0 cursor-pointer">Abrir ↗</button>
                 </p>
-                <div class="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-400">
+                <div class="flex items-center justify-between gap-2 text-[10px] font-mono text-[#6b5c49] dark:text-slate-400">
                   <span class="whitespace-nowrap">${st.done}/${st.total} concluídas</span>
                   <span class="truncate text-right">${meta.subtitle || ''}</span>
                 </div>
@@ -947,17 +947,17 @@
       const title = meta.title;
       const subtitle = meta.subtitle;
       const badgeText = `${doneCount}/${all.length} concluídas`;
-      const bgClass = meta.bgClass || 'bg-[#141210]';
+      const bgClass = meta.bgClass || 'bg-[#f2e8d5] dark:bg-[#141210]';
 
       return `
-        <div onclick="openProjectContextModal()" class="glass-card rounded-xl overflow-hidden border border-[#E0684B]/35 hover:border-[#E0684B] shadow-sm mb-2 cursor-pointer transition group relative">
-          <div class="w-full h-24 ${bgClass} flex items-center justify-center p-3 border-b border-[#332922]">
-            <img src="${coverImg}" alt="${title}" class="h-16 w-16 rounded-xl object-cover border border-[#E0684B]/40 shadow-md group-hover:scale-105 transition-transform duration-300" onerror="this.style.display='none'" />
+        <div onclick="openProjectContextModal()" class="glass-card rounded-xl overflow-hidden border border-[#E0684B]/40 hover:border-[#E0684B] shadow-sm mb-2 cursor-pointer transition group relative">
+          <div class="project-card-banner w-full h-24 ${bgClass} flex items-center justify-center p-3 border-b border-[#d4c4aa] dark:border-[#332922]">
+            <img src="${coverImg}" alt="${title}" class="h-16 w-16 rounded-xl object-cover border border-[#E0684B]/45 shadow-md group-hover:scale-105 transition-transform duration-300" onerror="this.style.display='none'" />
           </div>
           <div class="p-3 space-y-2">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] font-mono uppercase tracking-wider text-[#E0684B] font-semibold">Progresso</span>
-              <span class="text-[10px] font-mono text-slate-400">${pct}%</span>
+              <span class="text-[10px] font-mono uppercase tracking-wider text-[#c84d30] dark:text-[#E0684B] font-bold">Progresso</span>
+              <span class="text-[10px] font-mono font-semibold text-[#6b5c49] dark:text-slate-400">${pct}%</span>
             </div>
             <p class="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between gap-1.5 group-hover:text-[#E0684B] transition">
               <span class="flex items-center gap-1.5 min-w-0">
@@ -1303,6 +1303,28 @@
         } else {
           alert('Faça login para salvar as alterações.');
         }
+        return;
+      }
+
+      const msgConfirm = count > 1
+        ? `Tu tens ${count} movimentações pendentes no Kanban. Desejas salvar e sincronizar estas alterações com o repositório?`
+        : 'Tu tens 1 movimentação pendente no Kanban. Desejas salvar e sincronizar esta alteração com o repositório?';
+      let confirmed = false;
+      if (window.JambuModal && typeof window.JambuModal.confirm === 'function') {
+        confirmed = await JambuModal.confirm(
+          'Salvar Alterações no Kanban?',
+          msgConfirm,
+          {
+            type: 'warning',
+            confirmText: 'Sim, Salvar',
+            cancelText: 'Não'
+          }
+        );
+      } else {
+        confirmed = confirm(msgConfirm);
+      }
+      if (!confirmed) {
+        showToast('Salvamento cancelado. As alterações continuam pendentes.');
         return;
       }
 

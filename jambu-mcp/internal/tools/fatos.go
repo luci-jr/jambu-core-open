@@ -23,21 +23,33 @@ const (
 	fatoStatusRejected        = "rejected"
 )
 
+// FatoEvento registra uma transição de estado auditável para history/undo (ADR 0012).
+type FatoEvento struct {
+	At         string `json:"at"`
+	Action     string `json:"action"` // created, conflict_approved, conflict_rejected, refreshed, undo
+	Actor      string `json:"actor"`
+	PrevStatus string `json:"prev_status,omitempty"`
+	NewStatus  string `json:"new_status,omitempty"`
+	PrevValTo  string `json:"prev_valid_to,omitempty"`
+	PrevRecAt  string `json:"prev_recorded_at,omitempty"`
+}
+
 // Fato representa uma afirmação bi-temporal na memória compartilhada do Jambu Core.
 type Fato struct {
-	ID          string `json:"id"`
-	Subject     string `json:"subject"`
-	Predicate   string `json:"predicate"`
-	Object      string `json:"object"`
-	ValidFrom   string `json:"valid_from"`             // YYYY-MM-DD (tempo real / valid time)
-	ValidTo     string `json:"valid_to,omitempty"`     // YYYY-MM-DD (vazio enquanto vigente)
-	RecordedAt  string `json:"recorded_at"`            // RFC3339 (tempo de gravação / transaction time)
-	SourceAgent string `json:"source_agent"`           // Origem do registro (ex: lucy, subagente, whatsapp)
-	Evidence    string `json:"evidence,omitempty"`     // Fonte ou justificativa curta
-	Status      string `json:"status"`                 // active, superseded, pending_conflict, rejected
-	ConflictsID string `json:"conflicts_id,omitempty"` // ID do fato ativo desafiado quando pending_conflict
-	ResolvedAt  string `json:"resolved_at,omitempty"`
-	ResolvedBy  string `json:"resolved_by,omitempty"`
+	ID          string       `json:"id"`
+	Subject     string       `json:"subject"`
+	Predicate   string       `json:"predicate"`
+	Object      string       `json:"object"`
+	ValidFrom   string       `json:"valid_from"`             // YYYY-MM-DD (tempo real / valid time)
+	ValidTo     string       `json:"valid_to,omitempty"`     // YYYY-MM-DD (vazio enquanto vigente)
+	RecordedAt  string       `json:"recorded_at"`            // RFC3339 (tempo de gravação / transaction time)
+	SourceAgent string       `json:"source_agent"`           // Origem do registro (ex: lucy, subagente, whatsapp)
+	Evidence    string       `json:"evidence,omitempty"`     // Fonte ou justificativa curta
+	Status      string       `json:"status"`                 // active, superseded, pending_conflict, rejected
+	ConflictsID string       `json:"conflicts_id,omitempty"` // ID do fato ativo desafiado quando pending_conflict
+	ResolvedAt  string       `json:"resolved_at,omitempty"`
+	ResolvedBy  string       `json:"resolved_by,omitempty"`
+	History     []FatoEvento `json:"history,omitempty"`
 }
 
 type storeFatos struct {
@@ -465,11 +477,19 @@ func resolverConflitoNoStore(storePath, id, acao, resolvedBy string) (string, er
 	}
 
 	agora := time.Now().UTC().Format(time.RFC3339)
+	prevCandStatus := cand.Status
 	cand.ResolvedAt = agora
 	cand.ResolvedBy = resolvedBy
 
 	if acao == "rejeitar" {
 		cand.Status = fatoStatusRejected
+		cand.History = append(cand.History, FatoEvento{
+			At:         agora,
+			Action:     "conflict_rejected",
+			Actor:      resolvedBy,
+			PrevStatus: prevCandStatus,
+			NewStatus:  cand.Status,
+		})
 		if err := salvarStoreFatos(storePath, st); err != nil {
 			return "", err
 		}
@@ -479,14 +499,31 @@ func resolverConflitoNoStore(storePath, id, acao, resolvedBy string) (string, er
 	// aprovar: fecha o fato anterior com valid_to = cand.ValidFrom e ativa o candidato
 	for i := range st.Facts {
 		if st.Facts[i].ID == cand.ConflictsID && st.Facts[i].Status == fatoStatusActive {
+			prevStatus := st.Facts[i].Status
+			prevValTo := st.Facts[i].ValidTo
 			st.Facts[i].Status = fatoStatusSuperseded
 			st.Facts[i].ValidTo = cand.ValidFrom
 			st.Facts[i].ResolvedAt = agora
 			st.Facts[i].ResolvedBy = resolvedBy
+			st.Facts[i].History = append(st.Facts[i].History, FatoEvento{
+				At:         agora,
+				Action:     "conflict_approved",
+				Actor:      resolvedBy,
+				PrevStatus: prevStatus,
+				NewStatus:  st.Facts[i].Status,
+				PrevValTo:  prevValTo,
+			})
 			break
 		}
 	}
 	cand.Status = fatoStatusActive
+	cand.History = append(cand.History, FatoEvento{
+		At:         agora,
+		Action:     "conflict_approved",
+		Actor:      resolvedBy,
+		PrevStatus: prevCandStatus,
+		NewStatus:  cand.Status,
+	})
 
 	if err := salvarStoreFatos(storePath, st); err != nil {
 		return "", err

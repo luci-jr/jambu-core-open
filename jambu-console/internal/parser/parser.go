@@ -1247,6 +1247,66 @@ func BuildGraphData(jambuDir string) (GraphData, error) {
 	addEdge("suporte", "postgres", "Query Dumps", "synapsis")
 	addEdge("suporte", "traefik", "Error Traces", "synapsis")
 
+	// 6. Camada Viva (ADR 0011 / ADR 0012): ADRs, Fatos Bi-Temporais e Conflitos Pendentes
+	if jambuDir != "" {
+		if entries, err := os.ReadDir(filepath.Clean(filepath.Join(jambuDir, "docs", "adrs"))); err == nil {
+			for _, e := range entries {
+				if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") || strings.HasPrefix(e.Name(), "0000-") {
+					continue
+				}
+				adrID := "adr:" + strings.TrimSuffix(e.Name(), ".md")
+				label := strings.TrimSuffix(e.Name(), ".md")
+				if len(label) > 28 {
+					label = label[:28] + "…"
+				}
+				addNode(GraphNode{
+					ID:      adrID,
+					Label:   "📜 " + label,
+					Group:   "adr",
+					Type:    "adr",
+					Status:  "active",
+					Size:    14,
+					Summary: "ADR indexado dinamicamente de docs/adrs/",
+					Path:    filepath.Join("docs", "adrs", e.Name()),
+				})
+				addEdge("lucy-core", adrID, "ADR", "knowledge")
+			}
+		}
+
+		if facts, err := ListFacts(jambuDir, "", "", "", "todos"); err == nil {
+			for _, f := range facts {
+				if f.Status != FactStatusActive && f.Status != FactStatusPendingConflict {
+					continue
+				}
+				fid := "fato:" + f.ID
+				status := "active"
+				group := "fato"
+				icon := "⚡"
+				if f.Status == FactStatusPendingConflict {
+					status = "warning"
+					group = "conflito"
+					icon = "⚠️"
+				}
+				addNode(GraphNode{
+					ID:      fid,
+					Label:   fmt.Sprintf("%s %s.%s", icon, f.Subject, f.Predicate),
+					Group:   group,
+					Type:    "fact",
+					Status:  status,
+					Size:    13,
+					Summary: fmt.Sprintf("%s = %s (%s)", f.Predicate, f.Object, f.Status),
+					Path:    "agentes/memoria_fatos.json",
+				})
+				src := strings.ToLower(strings.TrimSpace(f.SourceAgent))
+				if existingIDs[src] {
+					addEdge(src, fid, f.Status, "fact")
+				} else {
+					addEdge("lucy-core", fid, f.Status, "fact")
+				}
+			}
+		}
+	}
+
 	// Mapear conexões sinápticas (vizinhos) para cada nó
 	nodeLabelMap := make(map[string]string)
 	nodeIndexMap := make(map[string]int)
